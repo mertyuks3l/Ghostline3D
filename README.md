@@ -26,12 +26,13 @@ Get the Windows or Linux version from the [latest release](https://github.com/me
 | Q | Network vision: devices and tagged enemies through walls, and your current goal |
 | E | Use terminals and lifts. Leave a hijacked camera |
 | Space or E | Lock a ring while breaching a terminal |
+| Tab | Mission screen: main, current, optional and completed missions |
 | Esc | Pause, mouse sensitivity and volume |
 | F1 | Debug menu |
 
 ## Debug menu
 
-Press F1 at any time to change the game while you play: 77 values for the player, hacking, guards, robots, drones, the alarm, the target and the view. Changed values turn yellow and each has its own Reset button.
+Press F1 at any time to change the game while you play: 82 values for the player, hacking, guards, robots, drones, the alarm, the target and the view. Changed values turn yellow and each has its own Reset button.
 
 - The game freezes while the menu is open, unless you tick **Keep the game running**.
 - Changes stay when you die or restart, but are gone when you close the game. Press **Save** to keep them and **Load** to bring them back.
@@ -41,9 +42,10 @@ Press F1 at any time to change the game while you play: 77 values for the player
 ## What's in the game
 
 - **Enemies:** guards, walking robots and drones. They patrol, investigate, search and fight, and can be rerouted or disabled. They see with a vision cone and a line-of-sight check, and they hear you.
+- **Alarms:** you have 60 health and no weapon. While they hunt you, lifts, terminals, Mordane's implants and the way out are locked, and you don't heal. Each new alarm on a floor makes the search longer and the guards sharper, so sprinting through doesn't work.
 - **Hacking:** loop or hijack cameras, force or jam doors, cut lights, overload devices to make noise, blind guards, fake their radio orders and reboot robots.
 - **Terminals:** a timing minigame that raises your clearance or switches off lasers and safety interlocks. A failed breach gets traced.
-- **The target:** Mordane keeps a routine between his desk, monument, immersion chair and bar, and runs to his panic room when the alarm sounds. He can die by two staged accidents or up close.
+- **The target:** Mordane keeps a routine between his desk, monument, immersion chair and bar, and runs to his panic room when the alarm sounds. A briefing shows him before each run, and a gold ring marks him in the penthouse. He can die by two staged accidents or up close.
 - **Wren:** your handler. She speaks over the radio in a video call window.
 - **Voices:** guards, androids and Mordane talk. You hear them from where they stand, muffled by walls, so listening tells you who is near.
 
