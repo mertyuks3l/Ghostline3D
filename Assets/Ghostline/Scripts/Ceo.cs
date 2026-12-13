@@ -32,7 +32,7 @@ namespace Ghostline
 
         NavMeshAgent agent;
         int i;
-        float t, fear;
+        float t, fear, shoutT;
         bool atStop;
 
         public Vector3 Point => transform.position;
@@ -52,10 +52,13 @@ namespace Ghostline
             pos = stops[i].escort; yaw = stops[i].escortYaw;
         }
 
+        void Bark(string moment, float cooldown, bool urgent = false) => Barks.Say(transform, Barks.Cast.Mordane, moment, cooldown, urgent, 1, Seated ? 1.2f : 1.7f);
+
         public void Die(string how)
         {
             if (Dead) return;
             Dead = true;
+            Bark("die", 0, true);
             if (Seated) { Seated = false; transform.position = stops[i].pos; }
             agent.enabled = false;
             rig.speed = 0; rig.pose = HumanRig.Pose.Dead;
@@ -69,8 +72,9 @@ namespace Ghostline
             Watch(gm);
 
             bool alarm = Alarm.I.level == Alarm.Level.Combat;
-            if (alarm && !Panicking) { Panicking = true; StandUp(); atStop = false; }
-            if (Panicking && Alarm.I.level == Alarm.Level.Calm) Panicking = false;
+            if (alarm && !Panicking) { Panicking = true; StandUp(); atStop = false; shoutT = 1.5f; }
+            if (Panicking && Alarm.I.level == Alarm.Level.Calm) { Panicking = false; Bark("after", 5, true); }
+            if (Panicking && alarm && (shoutT -= Time.deltaTime) <= 0) { shoutT = 6; Bark("panic", 5); }
 
             if (Panicking)
             {
@@ -89,6 +93,7 @@ namespace Ghostline
                 rig.speed = agent.velocity.magnitude;
                 if (!Go(s.pos)) return;
                 atStop = true; t = s.time * stopTime;
+                Bark(s.seated ? "chair" : s.pose == HumanRig.Pose.Type ? "desk" : s.pose == HumanRig.Pose.Admire ? "monument" : "bar", 8);
                 if (s.seated) { agent.enabled = false; Seated = true; transform.SetPositionAndRotation(s.seat, Quaternion.Euler(0, s.yaw, 0)); }
             }
             rig.speed = 0;
@@ -126,6 +131,7 @@ namespace Ghostline
             fear = Mathf.Clamp01(fear + Time.deltaTime * (sees ? noticeSpeed * p.Exposure : -0.4f));
             if (fear < 1) return;
             fear = 0;
+            Bark("seen", 8, true);
             if (Alarm.I.level != Alarm.Level.Combat) gm.timesSeen++;
             Alarm.I.Sighted(p.transform.position);
         }

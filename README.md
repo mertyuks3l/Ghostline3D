@@ -41,6 +41,7 @@ Press F1 at any time to change the game while you play: 77 values for the player
 - **Terminals:** a timing minigame that raises your clearance or switches off lasers and safety interlocks. A failed breach gets traced.
 - **The target:** Mordane keeps a routine between his desk, monument, immersion chair and bar, and runs to his panic room when the alarm sounds. He can die by two staged accidents or up close.
 - **Wren:** your handler. She speaks over the radio in a video call window.
+- **Voices:** guards, androids and Mordane talk. You hear them from where they stand, muffled by walls, so listening tells you who is near.
 
 ## Open the project
 
@@ -63,7 +64,7 @@ To make a Linux version, choose **Ghostline > Build for Linux**. It goes to `Bui
 | `Assets/Ghostline/Editor/TowerBuilder.cs` | Builds the materials, prefabs and scene from that data |
 | `Assets/Ghostline/Models` | The 76 models, exported from Blender |
 | `ArtSource` | Python scripts that make the models |
-| `VoiceSamples` | Scripts that record Wren's lines |
+| `VoiceSamples` | The voice lines, and the scripts that prepare them |
 
 Edit `TowerData.cs` rather than the scene: **Build everything** replaces the scene.
 
@@ -77,7 +78,7 @@ blender -b --factory-startup -P ArtSource/build_models.py -- --export
 
 ## Credits
 
-- Wren's voice is synthetic: the `af_heart` voice of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
+- All voices are synthetic. Wren, the guards and Mordane are made with [ElevenLabs](https://elevenlabs.io). The androids use the `am_michael` voice of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
 - Music and sound effects are generated in code by `Sfx.cs`.
 - [MCP for Unity](https://github.com/CoplayDev/unity-mcp) is an editor tool used during development.
 - `Assets/Settings`, `Assets/Scenes` and `Assets/TutorialInfo` come from Unity's URP template.
