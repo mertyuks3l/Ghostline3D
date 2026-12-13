@@ -10,7 +10,9 @@ namespace Ghostline
         const int Rate = 32000;
         static Sfx I;
         readonly Dictionary<string, AudioClip> clips = new();
-        AudioSource ui, calm, tense;
+        AudioSource ui, feet, calm, tense;
+        const int Steps = 6;
+        int lastStep;
         readonly List<AudioSource> world = new();
         int next;
         static uint seed = 1;
@@ -42,7 +44,17 @@ namespace Ghostline
             float lp = 0;
             float Low(float x, float a) => lp += (x - lp) * a;
 
-            Make("step", 0.12f, t => Low(N(), 0.18f) * E(t, 42) * 1.6f + Sin(70, t) * E(t, 50) * 0.5f);
+            // Soft shoes: a dull heel, then a lighter toe. Each one a little different, so walking never ticks like a clock.
+            for (int i = 0; i < Steps; i++)
+            {
+                float toe = 0.05f + i * 5 % Steps * 0.005f, tone = 98 + i * 7 % 5 * 5, dull = 0.07f + i % 3 * 0.012f, a = 0, b = 0;
+                Make("step" + i, 0.22f, t =>
+                {
+                    a += (N() - a) * dull; b += (a - b) * dull;          // two filters in a row take the hiss out
+                    float heel = Mathf.Min(1, t * 130) * E(t, 36), tip = t < toe ? 0 : Mathf.Min(1, (t - toe) * 110) * E(t - toe, 44);
+                    return b * (heel * 4 + tip * 2.4f) + Sin(tone - t * 160, t) * heel * 0.4f;
+                });
+            }
             Make("cloth", 0.18f, t => Low(N(), 0.3f) * Mathf.Sin(t / 0.18f * Mathf.PI) * 0.5f);
             Make("hack", 0.5f, t => Sq(420 + Mathf.Floor(t * 28) % 5 * 160, t) * 0.18f * (1 - t * 1.4f) + N() * 0.04f);
             Make("hackDone", 0.34f, t => (Sin(t < 0.09f ? 880 : 1320, t) + Sin(t < 0.09f ? 1760 : 2640, t) * 0.3f) * E(t, 9) * 0.5f);
@@ -68,6 +80,7 @@ namespace Ghostline
             Make("win", 2.8f, t => { float f = t < 0.3f ? 220 : t < 0.6f ? 277.2f : t < 0.9f ? 329.6f : 440; return (Sin(f, t) + Sin(f * 2, t) * 0.4f + Saw(f / 2, t) * 0.1f) * E(Mathf.Max(0, t - 0.9f), 1.6f) * 0.4f; });
 
             ui = gameObject.AddComponent<AudioSource>();
+            feet = gameObject.AddComponent<AudioSource>();
             for (int i = 0; i < 12; i++)
             {
                 var go = new GameObject("Voice"); go.transform.SetParent(transform);
@@ -131,6 +144,15 @@ namespace Ghostline
             if (!I || !I.clips.TryGetValue(name, out var c)) return;
             I.ui.pitch = pitch;
             I.ui.PlayOneShot(c, vol);
+        }
+
+        /// The player's own footstep. It has its own source, so its pitch does not bend other sounds.
+        public static void Step(float vol)
+        {
+            if (!I) return;
+            I.lastStep = (I.lastStep + UnityEngine.Random.Range(1, Steps)) % Steps;      // never the same one twice
+            I.feet.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
+            I.feet.PlayOneShot(I.clips["step" + I.lastStep], vol * UnityEngine.Random.Range(0.8f, 1));
         }
 
         public static void At(string name, Vector3 pos, float vol)

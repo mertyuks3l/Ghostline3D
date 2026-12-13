@@ -133,7 +133,7 @@ namespace Ghostline
             if (stepT > 0) return;
             bool run = Running;
             stepT = run ? 0.29f : Crouched ? 0.62f : 0.46f;
-            Sfx.Play("step", run ? 0.5f : Crouched ? 0.07f : 0.2f, Random.Range(0.85f, 1.15f));
+            Sfx.Step(run ? 0.4f : Crouched ? 0.07f : 0.2f);
             if (NoiseRadius > 0) Enemy.Noise(transform.position, NoiseRadius, false);
         }
 
