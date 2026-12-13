@@ -10,6 +10,10 @@ You are Ghost, a hacker. Silas Mordane's company has sold forty million neural i
 |---|---|---|
 | ![Hacking a door](docs/hacking.jpg) | ![A guard](docs/guard.jpg) | ![Silas Mordane](docs/mordane.jpg) |
 
+## Download
+
+Get the Windows or Linux version from the [latest release](https://github.com/mertyuks3l/Ghostline3D/releases/latest). Unpack it, then start `Ghostline.exe` on Windows or `Ghostline.x86_64` on Linux.
+
 ## Controls
 
 | Key | Action |
@@ -54,6 +58,8 @@ If the building is missing, choose **Ghostline > Build everything** to generate 
 To make a Windows version, choose **Ghostline > Build for Windows**. It goes to `Build/Windows`.
 
 To make a Linux version, choose **Ghostline > Build for Linux**. It goes to `Build/Linux`. You can do this from Windows, but first add **Linux Build Support (Mono)** to the editor in Unity Hub and restart Unity.
+
+**Ghostline > Build for Windows and Linux** makes both.
 
 ## Where things are
 
