@@ -1,0 +1,79 @@
+# ===============
+# Unity generated
+# ===============
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+
+# Asset Store / cache / crash dumps
+Assets/AssetStoreTools*
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+sysinfo.txt
+crashlytics-build.properties
+
+# =============================================
+# Visual Studio / Rider / VS Code / C# projects
+# =============================================
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Builds & Packages
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# =========
+# OS files
+# =========
+.DS_Store
+Thumbs.db
+Desktop.ini
+.~lock.*
+~$*
+
+# ================
+# Course materials
+# ================
+*.pdf
+
+# =============
+# This project
+# =============
+# Unity's crash recovery copy of the scene
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+# Scratch screenshots; the README's pictures are in docs/
+/Captures/
+# Blender backups
+*.blend1
+__pycache__/
+# Voice auditions and working copies; the game's clips are in Assets/Ghostline/Resources/Voice
+/VoiceSamples/**/*.wav
+/VoiceSamples/Voice/
+/VoiceSamples/before/
+/VoiceSamples/Wren.cs
