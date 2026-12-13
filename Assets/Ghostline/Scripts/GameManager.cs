@@ -194,6 +194,10 @@ namespace Ghostline
             if (!Live || Alarm.I.level == Alarm.Level.Combat) yield break;
             Alarm.I.Caution(ceo.transform.position);
             Hud.I.Banner("BODY FOUND", true);
+            Enemy near = null;
+            foreach (var e in Enemy.Active)
+                if (e.kind == Enemy.Kind.Guard && e.state != Enemy.State.Disabled && (!near || Vector3.Distance(e.transform.position, ceo.transform.position) < Vector3.Distance(near.transform.position, ceo.transform.position))) near = e;
+            if (near) near.Bark("body", 0, true);
             foreach (var e in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) e.Hear(ceo.transform.position, 60, true);
         }
 

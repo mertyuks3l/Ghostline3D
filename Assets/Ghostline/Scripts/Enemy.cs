@@ -47,7 +47,8 @@ namespace Ghostline
         int stop;
         float waitT, disabledUntil, lookT, searchUntil, fireT, seenFor, baseYaw;
         int shots;
-        bool arrived;
+        bool arrived, spotted;
+        float idleT, shoutT, voicePitch = 1;
         Vector3 goal;
 
         public bool OpensDoors => kind != Kind.Drone && state != State.Disabled;
@@ -58,9 +59,18 @@ namespace Ghostline
             State.Combat => "Hostile", State.Search => "Searching", State.Investigate => "Suspicious", State.Rerouted => "Following orders", _ => "On patrol"
         };
 
+        bool Android => displayName == "Combat android";
+
+        /// Speak, if this one can. Walker mechs and drones stay silent.
+        public bool Bark(string moment, float cooldown, bool urgent = false) =>
+            kind == Kind.Guard && Barks.Say(transform, Android ? Barks.Cast.Android : Barks.Cast.Guard, moment, cooldown, urgent, voicePitch);
+
         void Awake()
         {
             agent = GetComponent<NavMeshAgent>();
+            // a slightly different voice for each guard; the enforcer is far bigger, and androids are all alike
+            voicePitch = Android ? 1 : escort || displayName == "Mordane's enforcer" ? 0.86f : Random.Range(0.93f, 1.05f);
+            idleT = Random.Range(6f, 25f);
             string Down() => state == State.Disabled ? "Already down" : null;
             switch (kind)
             {
@@ -103,7 +113,7 @@ namespace Ghostline
             if (!loud && Physics.Linecast(pos + Vector3.up, transform.position + Vector3.up, Layers.Sight)) radius *= 0.5f;
             if (d > radius) return;
             suspicion = Mathf.Max(suspicion, loud ? 0.35f : 0.3f);
-            Investigate(pos);
+            Investigate(pos, "noise");
         }
 
         public void OnAlarm(Vector3 pos)
@@ -121,6 +131,7 @@ namespace Ghostline
             agent.isStopped = true;
             Fx.Sparks(Anchor, kind == Kind.Guard ? 14 : 30);
             Sfx.At(kind == Kind.Guard ? "stun" : "powerdown", transform.position, 0.8f);
+            Bark("hacked", 0, true);
         }
 
         void Reroute()
@@ -136,18 +147,23 @@ namespace Ghostline
             goal = best;
             Enter(State.Rerouted);
             Sfx.At("radio", transform.position, 0.7f);
+            Bark("order", 0, true);
         }
 
-        void Investigate(Vector3 pos)
+        void Investigate(Vector3 pos, string moment)
         {
             if (NavMesh.SamplePosition(pos, out var hit, 3, NavMesh.AllAreas)) pos = hit.position;
             goal = pos;
-            if (state != State.Investigate) Sfx.At("huh", transform.position, 0.5f);
+            if (state != State.Investigate && !Bark(moment, 5)) Sfx.At("huh", transform.position, 0.5f);
             Enter(State.Investigate);
         }
 
         void Enter(State s)
         {
+            if (s == State.Search && state == State.Combat) Bark("lost", 10);
+            if (s == State.Patrol && state is State.Investigate or State.Search && !GameManager.I.targetDown) Bark("clear", 12);
+            if (s == State.Combat) { spotted = false; shoutT = Random.Range(2.5f, 5f); }
+            idleT = Random.Range(14f, 40f);
             state = s;
             arrived = false;
             lookT = 0;
@@ -201,7 +217,7 @@ namespace Ghostline
                 float rate = Mathf.Lerp(0.28f, 2f, near * near) * p.Exposure * noticeSpeed;
                 if (Alarm.I.level != Alarm.Level.Calm) rate *= 1.6f;
                 suspicion += rate * dt;
-                if (state is State.Patrol or State.Rerouted && suspicion > 0.45f) Investigate(p.transform.position);
+                if (state is State.Patrol or State.Rerouted && suspicion > 0.45f) Investigate(p.transform.position, "notice");
                 else if (state == State.Investigate) goal = p.transform.position;
             }
             else if (gm.Live && d < 1.1f && Mathf.Abs(p.transform.position.y - transform.position.y) < 1) suspicion += dt * 1.6f * Mathf.Min(1, p.Exposure * 3);   // bumped into
@@ -237,6 +253,7 @@ namespace Ghostline
                 return;
             }
             if (route.Length == 0) return;
+            if ((idleT -= dt) <= 0) { idleT = Random.Range(18f, 45f); if (Alarm.I.level == Alarm.Level.Calm && !GameManager.I.targetDown) Bark("idle", 14); }
             var s = route[stop];
             if (!MoveTo(s.pos, patrolSpeed)) { waitT = s.wait; baseYaw = s.yaw; return; }
             // Idle guards slowly look left and right, so a post is never a fixed cone.
@@ -270,6 +287,8 @@ namespace Ghostline
         {
             if (Alarm.I.level != Alarm.Level.Combat || !gm.Live) { goal = Alarm.I.lastKnown; Enter(State.Search); return; }
             var p = gm.player;
+            if (SeesPlayer && !spotted) { spotted = true; Bark("sight", 6, true); }
+            else if ((shoutT -= dt) <= 0) { shoutT = Random.Range(4f, 8f); Bark("chase", 5); }
             if (!SeesPlayer)
             {
                 seenFor = 0;

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Ghostline
 {
-    /// Every sound effect and the music are synthesised at load. Wren's voice is the only recorded audio.
+    /// Every sound effect and the music are synthesised at load. Only the voices are recorded.
     public class Sfx : MonoBehaviour
     {
         const int Rate = 32000;
@@ -38,6 +38,7 @@ namespace Ghostline
         {
             I = this;
             gameObject.AddComponent<Wren>();
+            gameObject.AddComponent<Barks>();
             float lp = 0;
             float Low(float x, float a) => lp += (x - lp) * a;
 
