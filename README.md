@@ -52,6 +52,8 @@ If the building is missing, choose **Ghostline > Build everything** to generate 
 
 To make a Windows version, choose **Ghostline > Build for Windows**. It goes to `Build/Windows`.
 
+To make a Linux version, choose **Ghostline > Build for Linux**. It goes to `Build/Linux`. You can do this from Windows, but first add **Linux Build Support (Mono)** to the editor in Unity Hub and restart Unity.
+
 ## Where things are
 
 | Path | Contents |

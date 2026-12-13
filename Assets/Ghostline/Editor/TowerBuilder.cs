@@ -42,16 +42,26 @@ namespace Ghostline.EditorTools
         [MenuItem("Ghostline/Build for Windows")]
         public static void BuildWindows() => BuildTo("Build/Windows/Ghostline.exe");
 
+        /// Needs Unity's "Linux Build Support (Mono)" module.
+        [MenuItem("Ghostline/Build for Linux")]
+        public static void BuildLinux() => BuildTo("Build/Linux/Ghostline.x86_64");
+
         /// The same game plus the playtest bot: Ghostline.exe -ghostlineBot CarefulChair. Not for players.
         public static void BuildBot(string exe) => BuildTo(exe, "GHOSTLINE_BOT");
 
         static void BuildTo(string exe, params string[] defines)
         {
+            var target = exe.EndsWith(".x86_64") ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64;
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
+            {
+                Debug.LogError($"[BUILD] Unity can not build for {target} yet. In Unity Hub, add its build support module to this editor and restart Unity.");
+                return;
+            }
             PlayerSettings.productName = "Ghostline Kill Switch";
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Ghostline/Scenes/MordaneTower.unity" }, locationPathName = exe, extraScriptingDefines = defines,
-                target = BuildTarget.StandaloneWindows64, options = BuildOptions.None
+                target = target, options = BuildOptions.None
             });
             var s = report.summary;
             Debug.Log($"[BUILD] {exe} {s.result} errors={s.totalErrors} warnings={s.totalWarnings} size={s.totalSize / 1048576} MB in {s.totalTime.TotalSeconds:0}s");
