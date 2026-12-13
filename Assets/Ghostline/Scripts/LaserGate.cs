@@ -5,6 +5,7 @@ namespace Ghostline
     public class LaserGate : MonoBehaviour
     {
         public GameObject beams;
+        public float damage = 18;
         float next;
 
         void Update()
@@ -17,7 +18,7 @@ namespace Ghostline
         {
             if (GameManager.I.lasersOff || Time.time < next) return;
             next = Time.time + 1.2f;
-            p.Hurt(18, transform.position);
+            p.Hurt(damage, transform.position);
             if (Alarm.I.level != Alarm.Level.Combat) GameManager.I.timesSeen++;
             Alarm.I.Sighted(p.transform.position);
         }

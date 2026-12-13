@@ -24,6 +24,7 @@ namespace Ghostline
         public string method = "";
         public float missionTime;
         public int timesSeen;
+        public float speed = 1;
 
         struct Save { public int floor, clearance, seen; public float time; }
         static Save save;
@@ -37,7 +38,7 @@ namespace Ghostline
         void Awake()
         {
             I = this;
-            Time.timeScale = 1;
+            Time.timeScale = speed;
             Application.targetFrameRate = 120;
             // Guards never body-block the player. Brushing past one still makes him suspicious.
             Physics.IgnoreLayerCollision(Layers.Player, Layers.Enemy);
@@ -66,7 +67,7 @@ namespace Ghostline
         public void Begin(bool fresh)
         {
             phase = Phase.Playing;
-            LockCursor(true);
+            Sync();
             if (fresh) { missionTime = 0; timesSeen = 0; clearance = 0; }
             MakeSave();
             Hud.I.Fade(0);
@@ -105,9 +106,15 @@ namespace Ghostline
         public void SetPaused(bool on)
         {
             phase = on ? Phase.Paused : Phase.Playing;
-            Time.timeScale = on ? 0 : 1;
-            LockCursor(!on);
+            Sync();
             Hud.I.ShowPause(on);
+        }
+
+        /// Sets the clock and the cursor to suit the phase and the debug menu. Call after either changes.
+        public void Sync()
+        {
+            Time.timeScale = phase == Phase.Paused || DebugMenu.Holding ? 0 : speed;
+            LockCursor(!DebugMenu.Open && phase is Phase.Playing or Phase.Breach or Phase.Travel);
         }
 
         static void LockCursor(bool on)
@@ -197,14 +204,14 @@ namespace Ghostline
             HackSystem.I.ExitCamera();
             phase = Phase.Dead;
             save.seen = timesSeen;
-            LockCursor(false);
+            Sync();
             Hud.I.ShowDead();
         }
 
         public void Win()
         {
             phase = Phase.Won;
-            LockCursor(false);
+            Sync();
             Sfx.Play("win", 1f);
             Hud.I.ShowWin();
         }

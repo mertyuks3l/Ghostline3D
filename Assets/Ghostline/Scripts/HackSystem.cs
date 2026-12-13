@@ -10,6 +10,7 @@ namespace Ghostline
 
         public int maxRam = 10;
         public float ram = 10, regen = 0.65f, range = 26, upload = 0.55f;
+        [System.NonSerialized] public bool freeHacks;     // debug menu switch
 
         public Hackable Target { get; private set; }
         public SecurityCam Hijack { get; private set; }
@@ -32,7 +33,7 @@ namespace Ghostline
             var gm = GameManager.I;
             if (!cam) cam = gm.cam.Cam;
             if (!gm.Live) { Target = null; return; }
-            ram = Mathf.Min(maxRam, ram + regen * Time.deltaTime);
+            ram = freeHacks ? maxRam : Mathf.Min(maxRam, ram + regen * Time.deltaTime);
             if (deniedT > 0 && (deniedT -= Time.deltaTime) <= 0) Denied = null;
             if (!gm.Playing) { Target = null; return; }
 
@@ -54,19 +55,23 @@ namespace Ghostline
                     if (h is Enemy e && !e.tagged && OnScreen(e.Anchor, out _) && Clear(e)) e.tagged = true;
         }
 
+        public bool CanPay(HackOption o) => freeHacks || ram >= o.cost;
+
         public void Begin(Hackable t, int i)
         {
             var o = t.options[i];
             string why = o.blocked();
-            if (why == null && ram < o.cost) why = "Not enough RAM";
+            if (why == null && !CanPay(o)) why = "Not enough RAM";
             if (why != null) { Deny(why); return; }
-            ram -= o.cost;
+            if (!freeHacks) ram -= o.cost;
             uploadTarget = t; UploadIndex = i; Uploading = 0;
             Sfx.Play("hack", 0.5f);
         }
 
         void RunUpload()
         {
+            // Left the floor before it finished: a switched-off enemy can not be hacked.
+            if (!uploadTarget.isActiveAndEnabled) { uploadTarget = null; Target = null; UploadIndex = -1; Uploading = 0; return; }
             Target = uploadTarget;
             Uploading += Time.deltaTime / upload;
             if (Uploading < 1) return;

@@ -14,6 +14,7 @@ namespace Ghostline
         public NavMeshObstacle blocker;
 
         bool forced, wasOpen;
+        public float jamTime = 18;
         float jamUntil, open;
         Vector3 l0, r0;
 
@@ -29,7 +30,7 @@ namespace Ghostline
             l0 = leafL.localPosition; r0 = leafR.localPosition;
             Add("Force the lock", 2, () => { forced = true; Sfx.Play("unlock", 0.6f); },
                 () => Unlocked ? "Already unlocked" : !hackable ? "Needs clearance " + clearance : null);
-            Add("Jam shut", 2, () => jamUntil = Time.time + 18, () => Jammed ? "Already jammed" : null);
+            Add("Jam shut", 2, () => jamUntil = Time.time + jamTime, () => Jammed ? "Already jammed" : null);
         }
 
         bool Near(Vector3 p, float r) => (p - transform.position).sqrMagnitude < r * r;

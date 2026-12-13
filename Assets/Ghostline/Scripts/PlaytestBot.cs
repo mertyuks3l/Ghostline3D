@@ -3,6 +3,7 @@ using System.Collections;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.InputSystem;
 
 namespace Ghostline
 {
@@ -356,6 +357,33 @@ namespace Ghostline
             yield return Vent(12.4f, 1.5f, 13.6f, 1.5f);
             yield return Vent(1.5f, 11.4f, 1.5f, 12.6f);
             Log("RUN vents done");
+        }
+
+        /// The debug menu through real keyboard events, not through GameInput's simulated keys.
+        IEnumerator DebugKeys()
+        {
+            yield return null; StartGame(); yield return new WaitForSeconds(1);
+            GameInput.Simulated = false;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            var kb = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            IEnumerator Hold(UnityEngine.InputSystem.Key k, float time)
+            {
+                InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(k)); yield return new WaitForSecondsRealtime(time);
+                InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState()); yield return new WaitForSecondsRealtime(0.2f);
+            }
+            void Check(string what, bool ok) { if (!ok) failed = true; Log((ok ? "pass " : "FAIL ") + what + $"  (open={DebugMenu.Open} phase={G.phase} time={Time.timeScale} cursor={Cursor.lockState})"); }
+            Vector3 at = P.transform.position;
+            yield return Hold(UnityEngine.InputSystem.Key.W, 0.6f); Check("W walks", Vector3.Distance(at, P.transform.position) > 0.5f);
+            yield return Hold(UnityEngine.InputSystem.Key.F1, 0.1f); Check("F1 opens and freezes", DebugMenu.Open && Time.timeScale == 0);
+            at = P.transform.position;
+            yield return Hold(UnityEngine.InputSystem.Key.W, 0.6f); Check("W does nothing while open", at == P.transform.position);
+            yield return Hold(UnityEngine.InputSystem.Key.C, 0.1f); Check("C does nothing while open", !P.Crouched);
+            yield return Hold(UnityEngine.InputSystem.Key.F1, 0.1f); Check("F1 closes", !DebugMenu.Open && Time.timeScale == 1 && G.Playing);
+            yield return Hold(UnityEngine.InputSystem.Key.F1, 0.1f); yield return Hold(UnityEngine.InputSystem.Key.Escape, 0.1f); Check("Esc closes it without pausing", !DebugMenu.Open && G.Playing);
+            yield return Hold(UnityEngine.InputSystem.Key.Escape, 0.1f); Check("Esc pauses", G.phase == GameManager.Phase.Paused);
+            yield return Hold(UnityEngine.InputSystem.Key.F1, 0.1f); Check("F1 opens over the pause page", DebugMenu.Open && G.phase == GameManager.Phase.Paused);
+            yield return Hold(UnityEngine.InputSystem.Key.F1, 0.1f); yield return Hold(UnityEngine.InputSystem.Key.Escape, 0.1f); Check("Esc resumes", G.Playing && Time.timeScale == 1);
+            finished = true; Log(failed ? "RUN FAILED" : "RUN PASSED");
         }
 
         /// Portraits of everyone, posed by the game itself, for checking models and animation.

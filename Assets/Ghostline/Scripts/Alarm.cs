@@ -11,7 +11,7 @@ namespace Ghostline
         public Level level;
         public Vector3 lastKnown;
         public int timesRaised;
-        public float combatHold = 5f, cautionHold = 15f;
+        public float combatHold = 5f, cautionHold = 15f, reach = 20;
 
         float combatT, cautionT;
 
