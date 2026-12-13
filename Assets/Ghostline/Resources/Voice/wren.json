@@ -1,0 +1,132 @@
+{
+ "lines": [
+  {
+   "id": "intro_1",
+   "text": "Okay, Ghost. I'm in your ear. Forty million people are walking around with Mordane's kill switch in their heads. Tomorrow, he sells it."
+  },
+  {
+   "id": "intro_2",
+   "text": "You're no soldier. If they see you, you run. Let the building do the fighting."
+  },
+  {
+   "id": "intro_3",
+   "text": "Side door, loading dock. Cheap lock. Aim at it and press 1."
+  },
+  {
+   "id": "floor2_1",
+   "text": "Robotics. Those walkers don't blink, but their firmware's garbage. Reboot them and stroll on by."
+  },
+  {
+   "id": "floor2_2",
+   "text": "You want the server core. It's behind lasers, so hit the monitoring room first and kill the grid."
+  },
+  {
+   "id": "floor3_1",
+   "text": "This is it. The penthouse. Same loop every night: desk, monument, immersion chair, bar."
+  },
+  {
+   "id": "floor3_2",
+   "text": "The security post runs the safety interlocks. Break those, and his own toys can kill him. Or get close, and do it by hand."
+  },
+  {
+   "id": "clear1",
+   "text": "Nice. You're staff now. The lift lobby'll open for you."
+  },
+  {
+   "id": "lasers",
+   "text": "Grid's dead. Server core. Go."
+  },
+  {
+   "id": "clear2",
+   "text": "Executive access. Fancy. His private lift's in the south-east corner."
+  },
+  {
+   "id": "interlocks",
+   "text": "Interlocks are gone. The chair takes any voltage you feed it, and that monument's hanging on one magnet. Now... wait for him."
+  },
+  {
+   "id": "down",
+   "text": "Signal's flat. Silas Mordane is offline. Your ride's on the terrace. Come home."
+  },
+  {
+   "id": "spotted_1",
+   "text": "They've seen you. Move! Break line of sight, now!"
+  },
+  {
+   "id": "spotted_2",
+   "text": "You're made! Run, Ghost, run!"
+  },
+  {
+   "id": "spotted_3",
+   "text": "Contact! Get a wall between you and them!"
+  },
+  {
+   "id": "spotted_4",
+   "text": "That's an alarm. Don't fight it. Just go!"
+  },
+  {
+   "id": "lost_1",
+   "text": "Okay... okay. They lost you. Breathe."
+  },
+  {
+   "id": "lost_2",
+   "text": "They've got nothing. Stay low, they're still looking."
+  },
+  {
+   "id": "lost_3",
+   "text": "Good. Now be very, very boring for a minute."
+  },
+  {
+   "id": "calm_1",
+   "text": "All clear. They're back to their rounds."
+  },
+  {
+   "id": "calm_2",
+   "text": "They gave up. Let's not do that again."
+  },
+  {
+   "id": "traced_1",
+   "text": "They traced the breach! Someone's coming. Get out of there."
+  },
+  {
+   "id": "traced_2",
+   "text": "Too slow, they felt that. Hide, then try again."
+  },
+  {
+   "id": "ram_1",
+   "text": "You're almost out of RAM. Give it a second."
+  },
+  {
+   "id": "ram_2",
+   "text": "Deck's running dry. Pick your next one carefully."
+  },
+  {
+   "id": "hurt_1",
+   "text": "You're hit bad. Get to cover!"
+  },
+  {
+   "id": "hurt_2",
+   "text": "Your vitals are tanking. Hide, now!"
+  },
+  {
+   "id": "idle_1",
+   "text": "Still with me, Ghost?"
+  },
+  {
+   "id": "idle_2",
+   "text": "Take your time. It's only forty million people."
+  },
+  {
+   "id": "idle_3",
+   "text": "I can see your heartbeat, so I know you're not dead. Keep moving."
+  },
+  {
+   "id": "dead_1",
+   "text": "Ghost? Ghost... talk to me."
+  },
+  {
+   "id": "dead_2",
+   "text": "No, no, no. Ghost, come in."
+  }
+ ]
+}
