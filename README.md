@@ -23,6 +23,16 @@ You are Ghost, a hacker. Silas Mordane's company has sold forty million neural i
 | E | Use terminals and lifts. Leave a hijacked camera |
 | Space or E | Lock a ring while breaching a terminal |
 | Esc | Pause, mouse sensitivity and volume |
+| F1 | Debug menu |
+
+## Debug menu
+
+Press F1 at any time to change the game while you play: 77 values for the player, hacking, guards, robots, drones, the alarm, the target and the view. Changed values turn yellow and each has its own Reset button.
+
+- The game freezes while the menu is open, unless you tick **Keep the game running**.
+- Changes stay when you die or restart, but are gone when you close the game. Press **Save** to keep them and **Load** to bring them back.
+- **Copy changes** puts a list of what you changed on the clipboard.
+- There are also buttons to jump to a floor, open everything, end the alarm, and refill health and RAM.
 
 ## What's in the game
 
