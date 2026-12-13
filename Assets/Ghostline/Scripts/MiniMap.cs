@@ -8,9 +8,58 @@ namespace Ghostline
     {
         GameManager gm;
         Vector3? goal;
+        float steps;                        // footstep ring, eased towards its real size
+        readonly VisualElement rings = new() { pickingMode = PickingMode.Ignore };
+        const float RippleTime = 1.6f, FlashTime = 0.5f;
+        static readonly Color Quiet = new(0.75f, 0.9f, 1), Heard = new(1, 0.25f, 0.32f);
 
-        public MiniMap() => generateVisualContent += Draw;
-        public void Refresh(GameManager g, Vector3? at) { gm = g; goal = at; MarkDirtyRepaint(); }
+        public MiniMap()
+        {
+            generateVisualContent += Draw;
+            style.overflow = Overflow.Hidden;       // big rings stop at the edge of the map
+            rings.StretchToParentSize(); rings.generateVisualContent += DrawRings;
+            Add(rings);
+        }
+
+        public void Refresh(GameManager g, Vector3? at)
+        {
+            gm = g; goal = at;
+            float hearing = 0;
+            foreach (var e in Enemy.Active) hearing = Mathf.Max(hearing, e.hearing);
+            steps = Mathf.MoveTowards(steps, g.player.NoiseRadius * hearing, Time.deltaTime * 40);
+            MarkDirtyRepaint(); rings.MarkDirtyRepaint();
+        }
+
+        /// How far sound carries, to scale: a ring around the player, and a ripple from anything loud. Red once someone heard it.
+        void DrawRings(MeshGenerationContext ctx)
+        {
+            if (!gm) return;
+            var m = gm.Map; var p = ctx.painter2D;
+            float s = Mathf.Min(contentRect.width / m.Width, contentRect.height / m.Depth), metre = s / FloorMap.Cell;
+            Vector2 World(Vector3 w)
+            {
+                var l = (w - m.transform.position) / FloorMap.Cell;
+                return new((contentRect.width - s * m.Width) / 2 + l.x * s, (contentRect.height + s * m.Depth) / 2 - l.z * s);
+            }
+
+            float flash = Time.time - Enemy.StepHeardAt; flash = flash < 0 ? 0 : Mathf.Clamp01(1 - flash / FlashTime);
+            if (steps > 0.1f) Ring(p, World(gm.player.transform.position), steps * metre, Color.Lerp(Quiet, Heard, flash), Mathf.Lerp(0.6f, 1, flash));
+
+            Enemy.Sounds.RemoveAll(x => Time.time < x.time || Time.time - x.time > RippleTime);
+            foreach (var x in Enemy.Sounds)
+            {
+                if (Mathf.Abs(x.pos.y - gm.player.transform.position.y) > 4) continue;
+                float t = (Time.time - x.time) / RippleTime, grow = 1 - (1 - t) * (1 - t) * (1 - t);
+                Ring(p, World(x.pos), x.radius * grow * metre, x.heard ? Heard : Quiet, Mathf.Min(1, 2 - 2 * t));
+            }
+        }
+
+        static void Ring(Painter2D p, Vector2 c, float r, Color col, float alpha)
+        {
+            p.BeginPath(); p.Arc(c, r, 0, 360); p.ClosePath();
+            col.a = 0.03f * alpha; p.fillColor = col; p.Fill();
+            col.a = alpha; p.strokeColor = col; p.lineWidth = 1.6f; p.Stroke();
+        }
 
         void Draw(MeshGenerationContext ctx)
         {

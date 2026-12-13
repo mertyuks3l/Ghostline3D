@@ -101,19 +101,29 @@ namespace Ghostline
         /// Make a sound. Walls muffle small noises; loud ones carry.
         public static void Noise(Vector3 pos, float radius, bool loud)
         {
-            foreach (var e in Active) e.Hear(pos, radius, loud);
+            bool heard = false; float sharpest = 0;
+            foreach (var e in Active) { heard |= e.Hear(pos, radius, loud); sharpest = Mathf.Max(sharpest, e.hearing); }
+            if (loud) Sounds.Add(new Sound { pos = pos, radius = radius * sharpest, time = Time.time, heard = heard });
+            else if (heard) StepHeardAt = Time.time;
         }
 
-        public void Hear(Vector3 pos, float radius, bool loud)
+        /// What the minimap shows: recent loud sounds, and when a footstep was last heard.
+        public struct Sound { public Vector3 pos; public float radius, time; public bool heard; }
+        public static readonly List<Sound> Sounds = new();
+        public static float StepHeardAt = -99;
+
+        /// True if this one heard it.
+        public bool Hear(Vector3 pos, float radius, bool loud)
         {
-            if (state is State.Combat or State.Disabled || !GameManager.I.Live) return;
-            if (Mathf.Abs(pos.y - transform.position.y) > 4) return;
+            if (state is State.Combat or State.Disabled || !GameManager.I.Live) return false;
+            if (Mathf.Abs(pos.y - transform.position.y) > 4) return false;
             radius *= hearing;
             float d = Vector3.Distance(pos, transform.position);
             if (!loud && Physics.Linecast(pos + Vector3.up, transform.position + Vector3.up, Layers.Sight)) radius *= 0.5f;
-            if (d > radius) return;
+            if (d > radius) return false;
             suspicion = Mathf.Max(suspicion, loud ? 0.35f : 0.3f);
             Investigate(pos, "noise");
+            return true;
         }
 
         public void OnAlarm(Vector3 pos)

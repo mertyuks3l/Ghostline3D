@@ -23,6 +23,8 @@ namespace Ghostline
         public float Speed { get; private set; }
         /// Fast enough to count as running, whatever the speeds are set to.
         public bool Running => !Crouched && Speed > Mathf.Lerp(walkSpeed, Mathf.Max(sprintSpeed, walkSpeed + 0.5f), 0.3f);
+        /// How far footsteps carry right now, without walls. The minimap draws the same number.
+        public float NoiseRadius => Speed < 0.5f || Crouched || Exposure <= 0 ? 0 : Running ? runNoise : walkNoise;
         public IInteract Focus { get; private set; }
         public string FocusPrompt { get; private set; }
         public bool FocusOk { get; private set; }
@@ -131,9 +133,8 @@ namespace Ghostline
             if (stepT > 0) return;
             bool run = Running;
             stepT = run ? 0.29f : Crouched ? 0.62f : 0.46f;
-            Sfx.Play("step", run ? 0.5f : Crouched ? 0.07f : 0.2f, Random.Range(0.85f, 1.15f));
-            float radius = run ? runNoise : Crouched ? 0 : walkNoise;
-            if (radius > 0 && Exposure > 0) Enemy.Noise(transform.position, radius, false);
+            Sfx.Step(run ? 0.4f : Crouched ? 0.07f : 0.2f);
+            if (NoiseRadius > 0) Enemy.Noise(transform.position, NoiseRadius, false);
         }
 
         void FindFocus(bool control)

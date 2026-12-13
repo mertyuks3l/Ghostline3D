@@ -19,7 +19,7 @@ Get the Windows or Linux version from the [latest release](https://github.com/me
 | Key | Action |
 |---|---|
 | W A S D | Move |
-| Shift | Run. Running is loud |
+| Shift | Run. Running is loud: the ring on the map shows how far you are heard |
 | C | Crouch: quiet, harder to see, fits through vents |
 | Mouse | Look. Centre a device to target it |
 | 1 2 3 | Run a hack on the target. It costs RAM chips, which refill slowly |

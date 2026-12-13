@@ -325,7 +325,7 @@ namespace Ghostline
 
         static readonly string[,] Help =
         {
-            { "W A S D", "Move. Hold Shift to run, but running is loud" },
+            { "W A S D", "Move. Hold Shift to run. The ring on the map shows how far you are heard" },
             { "C", "Crouch: quiet, harder to see, fits through yellow vents" },
             { "Mouse", "Look. Centre a device to target it" },
             { "1 2 3", "Run an exploit on the target. It costs the chips shown, and they refill slowly" },
