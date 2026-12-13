@@ -205,15 +205,18 @@ MonoBehaviour:
   muzzle: {fileID: 1417122852548865732}
   viewDistance: 8.5
   viewAngle: 62
+  noticeSpeed: 1
+  hearing: 1
   patrolSpeed: 1.9
   alertSpeed: 3
-  chaseSpeed: 4.8
+  chaseSpeed: 5.4
   holdRange: 5
   damage: 6
   shotGap: 0.5
   burstPause: 1.1
   windup: 0.6
   burst: 2
+  accuracy: 1
 --- !u!114 &7567685962736062614
 MonoBehaviour:
   m_ObjectHideFlags: 0

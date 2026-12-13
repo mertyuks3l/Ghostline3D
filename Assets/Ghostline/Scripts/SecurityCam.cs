@@ -57,7 +57,7 @@ namespace Ghostline
 
             var gm = GameManager.I;
             bool seen = !blind && gm.Live && Sees(gm.player);
-            suspicion = Mathf.Clamp01(suspicion + Time.deltaTime * (seen ? noticeSpeed * gm.player.Exposure : -0.5f));
+            suspicion = Mathf.Clamp01(suspicion + Time.deltaTime * (seen ? noticeSpeed * gm.player.Exposure * Alarm.I.Wary : -0.5f));
             cone.Set(viewDistance, viewAngle, blind ? VisionCone.Off : seen ? VisionCone.Hot : VisionCone.Calm);
             if (suspicion < 1) return;
             if (Alarm.I.level != Alarm.Level.Combat) gm.timesSeen++;

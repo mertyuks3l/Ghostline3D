@@ -105,6 +105,7 @@ namespace Ghostline
 
             Switch("Player", "Can't be seen", () => p.unseen, v => p.unseen = v);
             Switch("Player", "Takes no damage", () => p.unhurt, v => p.unhurt = v);
+            Num("Player", "Health", 5, 500, 5, () => p.maxHealth, v => { p.health = v * p.Health01; p.maxHealth = v; });
             Num("Player", "Walk speed", 0.5f, 10, 0.1f, () => p.walkSpeed, v => p.walkSpeed = v);
             Num("Player", "Run speed", 0.5f, 15, 0.1f, () => p.sprintSpeed, v => p.sprintSpeed = v);
             Num("Player", "Crouch speed", 0.5f, 8, 0.1f, () => p.crouchSpeed, v => p.crouchSpeed = v);
@@ -112,6 +113,7 @@ namespace Ghostline
             Num("Player", "Running is heard from (m)", 0, 30, 0.5f, () => p.runNoise, v => p.runNoise = v);
             Num("Player", "Visibility when crouched", 0, 1.5f, 0.05f, () => p.crouchExposure, v => p.crouchExposure = v);
             Num("Player", "Visibility in the dark", 0, 1.5f, 0.05f, () => p.darkExposure, v => p.darkExposure = v);
+            Num("Player", "Visibility when running", 0, 5, 0.1f, () => p.runExposure, v => p.runExposure = v);
             Num("Player", "Healing starts after (s)", 0, 20, 0.5f, () => p.healDelay, v => p.healDelay = v);
             Num("Player", "Healing per second", 0, 100, 1, () => p.healRate, v => p.healRate = v);
 
@@ -149,6 +151,9 @@ namespace Ghostline
             Num("Alarm", "Alarm lasts (s)", 1, 60, 1, () => al.combatHold, v => al.combatHold = v);
             Num("Alarm", "Search lasts (s)", 1, 90, 1, () => al.cautionHold, v => al.cautionHold = v);
             Num("Alarm", "Alarm calls enemies from (m)", 0, 80, 1, () => al.reach, v => al.reach = v);
+            Num("Alarm", "Next alarm: longer search (s)", 0, 60, 1, () => al.extraSearch, v => al.extraSearch = v);
+            Num("Alarm", "Next alarm: reaches further (m)", 0, 60, 1, () => al.extraReach, v => al.extraReach = v);
+            Num("Alarm", "Each alarm: notices you faster (x)", 0, 2, 0.05f, () => al.extraNotice, v => al.extraNotice = v);
             var cams = Every<SecurityCam>();
             All("Alarm", "Camera: sight distance (m)", 1, 30, 0.5f, cams, c => c.viewDistance, (c, v) => c.viewDistance = v);
             All("Alarm", "Camera: sight angle", 5, 150, 1, cams, c => c.viewAngle, (c, v) => c.viewAngle = v);

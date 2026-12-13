@@ -9,13 +9,14 @@ namespace Ghostline
     public class Player : MonoBehaviour
     {
         public float crouchSpeed = 1.9f, walkSpeed = 3.3f, sprintSpeed = 5.6f;
-        public float health = 100;
-        [Header("Recovery")]
-        public float healDelay = 5, healRate = 20;
+        public float maxHealth = 60;
+        [NonSerialized] public float health;
+        [Header("Recovery: never while they are hunting you")]
+        public float healDelay = 8, healRate = 6;
         [Header("How easily noticed: 1 = standing in the light")]
-        public float crouchExposure = 0.55f, darkExposure = 0.3f;
+        public float crouchExposure = 0.55f, darkExposure = 0.3f, runExposure = 2.2f;
         [Header("How far footsteps carry")]
-        public float walkNoise = 3, runNoise = 10;
+        public float walkNoise = 3, runNoise = 13;
         [NonSerialized] public bool unseen, unhurt;      // debug menu switches
 
         public HumanRig rig;
@@ -39,7 +40,7 @@ namespace Ghostline
         Vector3 vel;
         float fallV, stepT, height = 1.75f;
 
-        void Awake() => cc = GetComponent<CharacterController>();
+        void Awake() { cc = GetComponent<CharacterController>(); Heal(); }
 
         /// How fast eyes pick the player up, 1 = standing in the light.
         public float Exposure
@@ -52,7 +53,7 @@ namespace Ghostline
                 if (unseen) return 0;
                 float v = Crouched ? crouchExposure : 1f;
                 if (InDark) v *= darkExposure;
-                if (Running) v *= 1.35f; else if (Speed < 0.2f) v *= 0.8f;
+                if (Running) v *= runExposure; else if (Speed < 0.2f) v *= 0.8f;
                 return v;
             }
         }
@@ -66,12 +67,15 @@ namespace Ghostline
             cc.enabled = true;
         }
 
-        public void Heal() => health = 100;
+        public void Heal() => health = maxHealth;
+        /// 0..1, whatever the maximum is set to.
+        public float Health01 => Mathf.Clamp01(health / maxHealth);
 
         public void Hurt(float dmg, Vector3 from)
         {
             if (!GameManager.I.Live || unhurt) return;
             health -= dmg;
+            GameManager.I.timesHurt++;
             LastHurt = Time.time;
             HurtFrom = from;
             GameManager.I.cam.Shake(0.12f);
@@ -119,7 +123,7 @@ namespace Ghostline
             rig.low = Crouched && !CanStand();
 
             Footsteps();
-            if (Time.time - LastHurt > healDelay && health < 100) health = Mathf.Min(100, health + Time.deltaTime * healRate);
+            if (!Alarm.I.Lockdown && Time.time - LastHurt > healDelay && health < maxHealth) health = Mathf.Min(maxHealth, health + Time.deltaTime * healRate);
             FindFocus(control);
             if (control && Focus != null && FocusOk && GameInput.Down(GameInput.Key.Interact)) Focus.Interact();
         }

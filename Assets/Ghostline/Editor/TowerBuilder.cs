@@ -386,7 +386,7 @@ namespace Ghostline.EditorTools
             g = new GameObject("Drone"); Rigged("Drone", g.transform);
             Agent(g, 0.35f, 6, 220);
             e = g.AddComponent<Enemy>(); e.kind = Enemy.Kind.Drone; e.machine = g.AddComponent<MachineRig>(); e.machine.drone = true;
-            e.viewDistance = 8.5f; e.viewAngle = 62; e.patrolSpeed = 1.9f; e.alertSpeed = 3; e.chaseSpeed = 4.8f; e.holdRange = 5; e.damage = 6; e.shotGap = 0.5f; e.burst = 2; e.burstPause = 1.1f; e.windup = 0.6f;
+            e.viewDistance = 8.5f; e.viewAngle = 62; e.patrolSpeed = 1.9f; e.alertSpeed = 3; e.chaseSpeed = 5.4f; e.holdRange = 5; e.damage = 6; e.shotGap = 0.5f; e.burst = 2; e.burstPause = 1.1f; e.windup = 0.6f;
             var body = Find(g, "Body");
             e.eye = New("Eye", body, new Vector3(0, -0.05f, 0.3f)).transform; e.muzzle = New("Muzzle", body, new Vector3(0, -0.17f, 0.35f)).transform;
             e.cone = Cone(g.transform, g.transform);

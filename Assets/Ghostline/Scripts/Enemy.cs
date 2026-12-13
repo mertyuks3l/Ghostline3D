@@ -28,7 +28,7 @@ namespace Ghostline
         [Header("Senses")]
         public float viewDistance = 11, viewAngle = 82, noticeSpeed = 1, hearing = 1;
         [Header("Movement")]
-        public float patrolSpeed = 1.5f, alertSpeed = 2.6f, chaseSpeed = 4f, holdRange = 8;
+        public float patrolSpeed = 1.5f, alertSpeed = 2.6f, chaseSpeed = 4.6f, holdRange = 8;
         [Header("Weapon")]
         public float damage = 6, shotGap = 0.18f, burstPause = 1.1f, windup = 0.7f;
         public int burst = 3;
@@ -121,7 +121,8 @@ namespace Ghostline
             float d = Vector3.Distance(pos, transform.position);
             if (!loud && Physics.Linecast(pos + Vector3.up, transform.position + Vector3.up, Layers.Sight)) radius *= 0.5f;
             if (d > radius) return false;
-            suspicion = Mathf.Max(suspicion, loud ? 0.35f : 0.3f);
+            // a walking step makes them curious; running feet make them nearly sure
+            suspicion = Mathf.Max(suspicion, loud ? 0.35f : GameManager.I.player.Running ? 0.6f : 0.3f);
             Investigate(pos, "noise");
             return true;
         }
@@ -129,7 +130,7 @@ namespace Ghostline
         public void OnAlarm(Vector3 pos)
         {
             if (state == State.Disabled) return;
-            if ((pos - transform.position).magnitude > Alarm.I.reach) return;
+            if ((pos - transform.position).magnitude > Alarm.I.Reach) return;
             Enter(State.Combat);
         }
 
@@ -179,7 +180,7 @@ namespace Ghostline
             lookT = 0;
             agent.isStopped = false;
             if (s == State.Combat) { fireT = windup; shots = burst; seenFor = 0; }
-            if (s == State.Search) searchUntil = Time.time + Alarm.I.cautionHold + Random.Range(-2f, 4f);
+            if (s == State.Search) searchUntil = Time.time + Alarm.I.SearchTime + Random.Range(-2f, 4f);
         }
 
         // ---------------------------------------------------------------- brain
@@ -224,7 +225,7 @@ namespace Ghostline
             if (SeesPlayer)
             {
                 float near = 1 - Mathf.Clamp01(d / viewDistance);
-                float rate = Mathf.Lerp(0.28f, 2f, near * near) * p.Exposure * noticeSpeed;
+                float rate = Mathf.Lerp(0.28f, 2f, near * near) * p.Exposure * noticeSpeed * Alarm.I.Wary;
                 if (Alarm.I.level != Alarm.Level.Calm) rate *= 1.6f;
                 suspicion += rate * dt;
                 if (state is State.Patrol or State.Rerouted && suspicion > 0.45f) Investigate(p.transform.position, "notice");
@@ -317,7 +318,7 @@ namespace Ghostline
 
         void Shoot(Player p, float d)
         {
-            float chance = Mathf.Lerp(0.8f, 0.28f, d / 15) * (p.Running ? 0.6f : 1) * (p.Crouched ? 0.85f : 1) * accuracy;
+            float chance = Mathf.Lerp(0.8f, 0.28f, d / 15) * (p.Crouched ? 0.85f : 1) * accuracy;
             bool hit = Random.value < chance && !Physics.Linecast(eye.position, p.Chest, Layers.Sight);
             Vector3 end = p.Chest + (hit ? Vector3.zero : Random.onUnitSphere * 0.9f);
             if (!hit && Physics.Raycast(muzzle.position, end - muzzle.position, out var wall, 30, Layers.Sight)) { end = wall.point; Fx.Sparks(end, 5); }

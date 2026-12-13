@@ -190019,7 +190019,7 @@ MonoBehaviour:
   level: 0
   lastKnown: {x: 0, y: 0, z: 0}
   timesRaised: 0
-  combatHold: 5
+  combatHold: 6
   cautionHold: 15
 --- !u!114 &1579648829
 MonoBehaviour:

@@ -14,7 +14,8 @@ namespace Ghostline
 
         public string Prompt(out bool ok)
         {
-            ok = GameManager.I.targetDown;
+            ok = GameManager.I.targetDown && !Alarm.I.Lockdown;
+            if (GameManager.I.targetDown && !ok) return "They won't open up under fire: lose them first";
             return ok ? "Get out of here" : "Extraction craft: target still alive";
         }
 

@@ -11,7 +11,12 @@
 .objective { position: absolute; left: 44px; top: 36px; width: 520px; }
 .objective-main { font-size: 26px; white-space: normal; text-shadow: 0 1px 5px rgba(0,0,0,0.95); }
 .objective-opt { font-size: 20px; color: rgb(178, 206, 222); white-space: normal; margin-top: 2px; text-shadow: 0 1px 5px rgba(0,0,0,0.95); }
-.objective-ceo { font-size: 20px; color: rgb(255, 205, 92); margin-top: 2px; text-shadow: 0 1px 5px rgba(0,0,0,0.95); }
+.objective-tab { font-size: 18px; color: rgb(140, 172, 190); margin-top: 4px; text-shadow: 0 1px 5px rgba(0,0,0,0.95); }
+.ceo { flex-direction: row; align-items: center; margin-bottom: 12px; }
+.ceo-face { width: 84px; height: 84px; -unity-background-scale-mode: scale-and-crop; border-left-width: 3px; border-left-color: rgb(255, 205, 92); flex-shrink: 0; }
+.ceo-text { margin-left: 12px; }
+.ceo-name { font-size: 22px; -unity-font-style: bold; color: rgb(255, 205, 92); text-shadow: 0 1px 5px rgba(0,0,0,0.95); }
+.ceo-line { font-size: 19px; color: rgb(222, 245, 255); text-shadow: 0 1px 5px rgba(0,0,0,0.95); }
 
 .state { position: absolute; top: 34px; left: 0; right: 0; -unity-text-align: middle-center; font-size: 24px; text-shadow: 0 1px 5px rgba(0,0,0,0.95); }
 .banner { position: absolute; top: 22%; left: 0; right: 0; -unity-text-align: middle-center; font-size: 40px; -unity-font-style: bold; color: rgb(34, 230, 255); opacity: 0; text-shadow: 0 1px 8px rgba(0,0,0,0.9); }
@@ -53,6 +58,7 @@
 
 .mark { position: absolute; translate: -50% -50%; font-size: 18px; padding: 0; margin: 0; border-width: 0; border-radius: 0; rotate: 0deg; -unity-text-align: middle-center; text-shadow: 0 1px 4px rgba(0,0,0,0.95); }
 .goal { font-size: 20px; border-top-width: 3px; padding-top: 2px; min-width: 22px; }
+.goal-him { font-size: 22px; -unity-font-style: bold; border-top-width: 0; border-bottom-width: 3px; padding: 0 8px 2px 8px; }
 .alert { font-size: 40px; -unity-font-style: bold; }
 .node { font-size: 17px; }
 .foe { width: 13px; height: 13px; border-width: 2px; rotate: 45deg; }
@@ -91,6 +97,43 @@
 .stat { align-items: center; margin: 0 34px; }
 .stat-v { font-size: 36px; -unity-font-style: bold; color: rgb(255, 205, 92); }
 .stat-k { font-size: 22px; color: rgb(168, 206, 224); }
+
+/* The target, before the job starts */
+.target-page { left: 0; right: 0; top: 0; bottom: 0; flex-direction: row; align-items: center; background-color: rgba(5, 8, 16, 0.92); }
+.portrait { width: 630px; height: 840px; -unity-background-scale-mode: scale-and-crop; border-left-width: 4px; border-left-color: rgb(255, 205, 92); flex-shrink: 0; }
+.target-side { width: 880px; margin-left: 64px; }
+.target-tag { font-size: 30px; color: rgb(255, 205, 92); }
+.target-name { font-size: 92px; margin: 0 0 8px 0; padding: 0; }
+.fact { flex-direction: row; margin-bottom: 14px; }
+.fact-k { width: 170px; font-size: 24px; color: rgb(168, 206, 224); flex-shrink: 0; }
+.fact-v { font-size: 24px; white-space: normal; flex-shrink: 1; flex-grow: 1; }
+.small { font-size: 20px; color: rgb(140, 172, 190); margin-top: 6px; }
+
+/* Mission screen (Tab) */
+.mission-page { left: 0; right: 0; top: 0; bottom: 0; padding: 90px 150px 60px 150px; flex-direction: row; justify-content: center; align-items: flex-start; background-color: rgba(5, 8, 16, 0.96); }
+.mission-left { width: 400px; margin-right: 70px; flex-shrink: 0; }
+.mission-portrait { width: 400px; height: 500px; margin-bottom: 22px; -unity-background-scale-mode: scale-and-crop; border-left-width: 4px; border-left-color: rgb(255, 205, 92); }
+.mission-right { flex-grow: 1; flex-shrink: 1; }
+.mission-head { font-size: 24px; color: rgb(255, 205, 92); margin-bottom: 8px; }
+.mission-main { font-size: 34px; -unity-font-style: bold; white-space: normal; margin-bottom: 8px; }
+.mission-now { font-size: 46px; -unity-font-style: bold; white-space: normal; margin-bottom: 6px; }
+.mission-how { font-size: 23px; white-space: normal; color: rgb(178, 206, 222); }
+.mission-current { padding: 0 0 26px 0; margin-bottom: 30px; border-bottom-width: 1px; border-bottom-color: rgba(222, 245, 255, 0.22); }
+.mission-current .mission-head { color: rgb(34, 230, 255); }
+.mission-cols { flex-direction: row; }
+.mission-col { width: 48%; margin-right: 2%; }
+.mission-col .mission-head { color: rgb(168, 206, 224); margin-bottom: 14px; }
+.mission-foot { position: absolute; left: 150px; right: 150px; bottom: 44px; font-size: 21px; color: rgb(140, 172, 190); }
+.job { flex-direction: row; align-items: flex-start; margin-bottom: 16px; }
+.job-box { width: 18px; height: 18px; margin: 7px 14px 0 2px; border-width: 2px; border-color: rgb(140, 172, 190); flex-shrink: 0; }
+.job-text { flex-shrink: 1; flex-grow: 1; }
+.job-name { font-size: 26px; white-space: normal; }
+.job-note { font-size: 20px; white-space: normal; color: rgb(168, 206, 224); }
+.job-done .job-box { background-color: rgb(80, 235, 150); border-color: rgb(80, 235, 150); }
+.job-failed .job-box { border-color: rgb(255, 90, 105); background-color: rgb(255, 90, 105); }
+.job-failed .job-name { color: rgb(150, 165, 178); }
+.job-failed .job-note { color: rgb(255, 120, 132); }
+.win-extras { margin-bottom: 26px; }
 
 /* Debug menu (F1) */
 .dbg { position: absolute; right: 0; top: 0; bottom: 0; width: 860px; padding: 24px 24px 24px 28px; background-color: rgb(6, 9, 18); border-left-width: 3px; border-left-color: rgb(34, 230, 255); font-size: 20px; }

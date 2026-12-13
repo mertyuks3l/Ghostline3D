@@ -7,7 +7,7 @@ namespace Ghostline
     /// All player input goes through here, so playtests can drive the game without a keyboard.
     public static class GameInput
     {
-        public enum Key { Interact, Vision, Hack1, Hack2, Hack3, Crouch, Pause, Confirm, Debug }
+        public enum Key { Interact, Vision, Hack1, Hack2, Hack3, Crouch, Pause, Confirm, Debug, Missions }
 
         public static bool Simulated;
         public static Vector2 SimMove, SimLook;
@@ -52,6 +52,7 @@ namespace Ghostline
                 Key.Pause => k.escapeKey.wasPressedThisFrame,
                 Key.Confirm => k.spaceKey.wasPressedThisFrame,
                 Key.Debug => k.f1Key.wasPressedThisFrame,
+                Key.Missions => k.tabKey.wasPressedThisFrame && !k.leftAltKey.isPressed,
                 _ => false
             };
         }

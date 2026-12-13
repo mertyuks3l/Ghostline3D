@@ -28,7 +28,11 @@ namespace Ghostline
             return null;
         }
 
-        public string Prompt(out bool ok) { ok = !done; return done ? null : "Breach " + label; }
+        public string Prompt(out bool ok)
+        {
+            ok = !done && !Alarm.I.Lockdown;
+            return done ? null : ok ? "Breach " + label : "Terminal locked down: lose them first";
+        }
 
         int closedFrame = -1;
 

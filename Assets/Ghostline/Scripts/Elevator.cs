@@ -19,7 +19,7 @@ namespace Ghostline
         {
             ok = false;
             if (GameManager.I.clearance < clearance) return "Lift locked: needs clearance " + clearance;
-            if (Alarm.I.level == Alarm.Level.Combat) return "Lift locked down: lose them first";
+            if (Alarm.I.Lockdown) return "Lift locked down: lose them first";
             ok = true;
             return "Ride up";
         }

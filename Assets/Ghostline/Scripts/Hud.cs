@@ -13,7 +13,10 @@ namespace Ghostline
         public StyleSheet sheet;
 
         VisualElement root, play, markers, hurt, tint, feed, fade, hackPanel, hackRows, promptBox, health, healthFill, menu;
-        Label objective, optional, subtitle, caller, banner, state, hackTitle, hackStatus, prompt, title, ceoLine;
+        Label objective, optional, tabHint, subtitle, caller, banner, state, hackTitle, hackStatus, prompt, title, ceoLine;
+        VisualElement ceoCard, ceoFace;
+        TargetFeed target;
+        bool briefing; float briefedAt;
         ChipRow ram;
         CallWindow call;
         float objectiveT;
@@ -63,9 +66,14 @@ namespace Ghostline
             reticle = Add(play, new Reticle { pickingMode = PickingMode.Ignore }, "full");
 
             var obj = Box(play, "objective");
+            ceoCard = Box(obj, "ceo");
+            ceoFace = Box(ceoCard, "ceo-face");
+            var who = Box(ceoCard, "ceo-text");
+            Text(who, "ceo-name", "Silas Mordane");
+            ceoLine = Text(who, "ceo-line");
             objective = Text(obj, "objective-main");
             optional = Text(obj, "objective-opt");
-            ceoLine = Text(obj, "objective-ceo");
+            tabHint = Text(obj, "objective-tab", "Tab: mission");
 
             state = Text(play, "state");
             banner = Text(play, "banner");
@@ -102,6 +110,8 @@ namespace Ghostline
 
         void Start()
         {
+            target = TargetFeed.Make(GameManager.I.ceo);
+            ceoFace.style.backgroundImage = Background.FromRenderTexture(target.Picture);
             if (GameManager.I.phase == GameManager.Phase.Title) ShowTitle();
         }
 
@@ -136,9 +146,13 @@ namespace Ghostline
             play.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             feed.style.display = show && hs.Hijacked ? DisplayStyle.Flex : DisplayStyle.None;
             tint.style.opacity = Mathf.MoveTowards(tint.resolvedStyle.opacity, show && (hs.Vision || hs.Hijacked) ? 1 : 0, dt * 5);
-            hurt.style.opacity = gm.phase == GameManager.Phase.Dead ? 0.8f : show ? Mathf.Clamp01(1 - (Time.time - p.LastHurt) * 1.8f) * 0.4f + Mathf.Clamp01(0.45f - p.health / 100) * 0.7f : 0;
+            hurt.style.opacity = gm.phase == GameManager.Phase.Dead ? 0.8f : show ? Mathf.Clamp01(1 - (Time.time - p.LastHurt) * 1.8f) * 0.4f + Mathf.Clamp01(0.45f - p.Health01) * 0.7f : 0;
 
             if (gm.phase == GameManager.Phase.Breach && breaching) RunBreach(Time.deltaTime);
+            bool ceoHere = gm.floor == 2 && !gm.targetDown;
+            target.Show(briefing || gm.MissionsOpen ? TargetFeed.Shot.Body : show && ceoHere ? TargetFeed.Shot.Face : TargetFeed.Shot.Off);
+            if (briefing && Time.unscaledTime - briefedAt > 0.3f && (GameInput.Down(GameInput.Key.Confirm) || GameInput.Down(GameInput.Key.Interact))) Infiltrate();
+            else if (briefing && GameInput.Down(GameInput.Key.Pause)) ShowTitle();
             if (!show) return;
 
             // The goal shows when it changes, then gets out of the way. Network vision (Q) brings it back.
@@ -146,18 +160,17 @@ namespace Ghostline
             if (goal != objective.text) { objective.text = goal; objectiveT = 8; }
             if (hs.Vision) objectiveT = Mathf.Max(objectiveT, 1);
             objectiveT -= dt;
-            objective.style.opacity = optional.style.opacity = Mathf.Clamp01(objectiveT);
+            objective.style.opacity = optional.style.opacity = tabHint.style.opacity = Mathf.Clamp01(objectiveT);
             optional.text = opt ?? "";
             optional.style.display = opt == null ? DisplayStyle.None : DisplayStyle.Flex;
-            bool ceoHere = gm.floor == 2 && !gm.targetDown;
-            ceoLine.style.display = ceoHere ? DisplayStyle.Flex : DisplayStyle.None;
-            if (ceoHere) ceoLine.text = "Mordane: " + gm.ceo.Doing.ToLowerInvariant();
+            ceoCard.style.display = ceoHere ? DisplayStyle.Flex : DisplayStyle.None;
+            if (ceoHere) ceoLine.text = gm.ceo.Doing;
 
             Status(gm, p);
             ram.Set(hs.maxRam, Mathf.FloorToInt(hs.ram + 0.001f), hs.Denied == "Not enough RAM" ? Red : Cyan);
-            health.style.opacity = Mathf.MoveTowards(health.resolvedStyle.opacity, p.health < 99.5f ? 1 : 0, dt * 2);
-            healthFill.style.width = Length.Percent(p.health);
-            healthFill.style.backgroundColor = p.health > 45 ? White : Red;
+            health.style.opacity = Mathf.MoveTowards(health.resolvedStyle.opacity, p.Health01 < 0.995f ? 1 : 0, dt * 2);
+            healthFill.style.width = Length.Percent(p.Health01 * 100);
+            healthFill.style.backgroundColor = p.Health01 > 0.45f ? White : Red;
 
             HackPanel(hs);
             promptBox.style.display = p.FocusPrompt != null && gm.Playing ? DisplayStyle.Flex : DisplayStyle.None;
@@ -237,7 +250,7 @@ namespace Ghostline
             var l = pool[used++];
             if (l.parent == null) markers.Add(l);
             l.ClearClassList();
-            l.AddToClassList("mark"); l.AddToClassList(cls);
+            l.AddToClassList("mark"); foreach (var c1 in cls.Split(' ')) l.AddToClassList(c1);
             l.text = text; l.style.color = c; l.style.borderTopColor = l.style.borderBottomColor = l.style.borderLeftColor = l.style.borderRightColor = c;
             l.style.left = Length.Percent(v.x * 100); l.style.top = Length.Percent((1 - v.y) * 100);
             l.style.display = DisplayStyle.Flex;
@@ -258,7 +271,8 @@ namespace Ghostline
             if (goal is Vector3 g)
             {
                 float d = Vector3.Distance(gm.player.transform.position, g);
-                Mark(g, "goal", Mathf.RoundToInt(d) + "m", Gold, true);
+                bool him = gm.floor == 2 && !gm.targetDown;        // say who it is, not just how far
+                Mark(g, him ? "goal goal-him" : "goal", (him ? "Mordane  " : "") + Mathf.RoundToInt(d) + "m", Gold, true);
             }
             foreach (var h in Hackable.All)
             {
@@ -281,7 +295,8 @@ namespace Ghostline
 
         void RunBreach(float dt)
         {
-            if (GameInput.Down(GameInput.Key.Pause)) { var t = breaching; CloseBreach(); t.Finish(false); return; }
+            // an alarm shuts the terminal in the player's face
+            if (GameInput.Down(GameInput.Key.Pause) || Alarm.I.Lockdown) { var t = breaching; CloseBreach(); t.Finish(false); return; }
             // The E press that opened the terminal is still "down" this frame; it must not count as a lock attempt.
             bool hit = breach.Armed && (GameInput.Down(GameInput.Key.Confirm) || GameInput.Down(GameInput.Key.Interact));
             var r = breach.Step(dt, hit);
@@ -310,17 +325,95 @@ namespace Ghostline
             return Add(menu, new VisualElement(), "page " + cls);
         }
 
-        void HideMenu() { menu.Clear(); menu.style.display = DisplayStyle.None; }
+        void HideMenu() { briefing = false; menu.Clear(); menu.style.display = DisplayStyle.None; }
 
         void ShowTitle()
         {
+            briefing = false;
             var p = Page("title-page");
             Text(p, "logo", "GHOSTLINE");
             Text(p, "logo-sub", "Kill switch");
             Text(p, "pitch", "One hacker. One tower. One man who owns forty million off switches. You can't outfight what's inside, so make it fight for you.");
-            Btn(p, "Infiltrate", () => { HideMenu(); GameManager.I.Begin(true); }, true);
+            Btn(p, "Infiltrate", ShowTarget, true);
             Btn(p, "How to play", ShowHelp);
             Btn(p, "Quit", Quit);
+        }
+
+        void Infiltrate() { HideMenu(); GameManager.I.Begin(true); }
+
+        VisualElement Portrait(VisualElement p, string cls)
+        {
+            var e = Box(p, cls);
+            e.style.backgroundImage = Background.FromRenderTexture(target.Picture);
+            return e;
+        }
+
+        static void Fact(VisualElement p, string k, string v) { var r = Box(p, "fact"); Text(r, "fact-k", k); Text(r, "fact-v", v); }
+
+        /// Who the job is about, before it starts. The player has to be able to pick him out of a crowd.
+        void ShowTarget()
+        {
+            briefing = true; briefedAt = Time.unscaledTime;
+            var p = Page("target-page");
+            Portrait(p, "portrait");
+            var t = Add(p, new VisualElement(), "target-side");
+            Text(t, "target-tag", "Your target");
+            Text(t, "h1 target-name", "Silas Mordane");
+            Text(t, "pitch", "He runs this tower. Forty million people carry his kill switch in their heads, and tomorrow he sells it.");
+            Fact(t, "Looks like", "White suit, silver hair, one black and gold arm. No gun");
+            Fact(t, "Where", "The penthouse, floor 3. He walks from desk to monument to immersion chair to bar, all night");
+            Fact(t, "Guarded by", "One very big enforcer who follows him everywhere");
+            Fact(t, "Careful", "You have no gun and a few hits kill you. Running is loud. An alarm locks every lift and terminal until they lose you");
+            var row = Add(t, new VisualElement(), "btn-row");
+            Btn(row, "Start the job", Infiltrate, true);
+            Btn(row, "Back", ShowTitle);
+            Text(t, "small", "Space: start     In the tower, Tab shows your mission");
+        }
+
+        /// Tab: the main mission, what to do now, what is optional and what is done.
+        public void ShowMissions(bool on)
+        {
+            if (!on) { HideMenu(); return; }
+            var gm = GameManager.I;
+            int now = Mathf.Min(Missions.Current(gm), Missions.Steps.Length - 1);
+            var extras = Missions.Optional(gm);
+            var page = Page("mission-page");
+
+            var left = Box(page, "mission-left");
+            Portrait(left, "mission-portrait");
+            Text(left, "mission-head", "Main mission");
+            Text(left, "mission-main", Missions.Main);
+            Text(left, "mission-how", gm.targetDown ? "He is dead. Get out." : "White suit, silver hair, one black and gold arm. " + (gm.floor == 2 ? "He is on this floor." : "He is in the penthouse, floor 3."));
+
+            var right = Box(page, "mission-right");
+            var cur = Box(right, "mission-current");
+            Text(cur, "mission-head", "Current mission");
+            Text(cur, "mission-now", Missions.Steps[now].name);
+            Text(cur, "mission-how", Missions.Steps[now].how);
+
+            var cols = Box(right, "mission-cols");
+            var opt = Box(cols, "mission-col");
+            Text(opt, "mission-head", "Optional");
+            foreach (var x in extras) if (x.state != Missions.State.Done) Job(opt, x.name, x.state == Missions.State.Failed ? x.note : x.how, x.state);
+
+            var done = Box(cols, "mission-col");
+            Text(done, "mission-head", "Completed");
+            for (int i = 0; i < now; i++) Job(done, Missions.Steps[i].name, null, Missions.State.Done);
+            foreach (var x in extras) if (x.state == Missions.State.Done) Job(done, x.name, "Optional", x.state);
+            if (done.childCount == 1) Text(done, "mission-how", "Nothing yet");
+
+            Text(page, "mission-foot", "Step " + (now + 1) + " of " + Missions.Steps.Length + "     Tab: back to the game");
+        }
+
+        static void Job(VisualElement p, string name, string note, Missions.State s)
+        {
+            var r = Box(p, "job");
+            r.EnableInClassList("job-done", s == Missions.State.Done);
+            r.EnableInClassList("job-failed", s == Missions.State.Failed);
+            Box(r, "job-box");
+            var t = Box(r, "job-text");
+            Text(t, "job-name", name);
+            if (note != null) Text(t, "job-note", (s == Missions.State.Failed ? "Failed: " : "") + note);
         }
 
         static readonly string[,] Help =
@@ -331,6 +424,7 @@ namespace Ghostline
             { "1 2 3", "Run an exploit on the target. It costs the chips shown, and they refill slowly" },
             { "Q", "Network vision: see devices and tagged enemies through walls, and your current goal" },
             { "E", "Use terminals and lifts. Leave a hijacked camera" },
+            { "Tab", "Mission: your target, what to do now, what is optional and what is done" },
             { "Esc", "Pause" },
             { "F1", "Debug menu: change the game's values while you play" },
         };
@@ -349,7 +443,7 @@ namespace Ghostline
             var p = Page("help-page");
             Text(p, "h1", "How to play");
             HelpRows(p);
-            Text(p, "note", "Guards fill a warning arc before they are sure of you. Break line of sight while it is still amber. Hijack a camera to hack things from the other side of the building. Cut the lights to walk past people.");
+            Text(p, "note", "Guards fill a warning arc before they are sure of you. Break line of sight while it is still amber. An alarm locks every lift and terminal until they lose you, and each new alarm makes the floor harder. Hijack a camera to hack things from the other side of the building. Cut the lights to walk past people.");
             Btn(p, "Back", ShowTitle, true);
         }
 
@@ -398,6 +492,8 @@ namespace Ghostline
             Stat("Cause of death", gm.method);
             Stat("Time inside", Mathf.FloorToInt(gm.missionTime / 60) + ":" + Mathf.FloorToInt(gm.missionTime % 60).ToString("00"));
             Stat("Times seen", gm.timesSeen.ToString());
+            var extra = Box(p, "win-extras");
+            foreach (var x in Missions.Optional(gm)) Job(extra, x.name, x.state == Missions.State.Done ? null : x.note, x.state);
             Btn(p, "Play again", () => GameManager.I.ToTitle(), true);
             Btn(p, "Quit", Quit);
         }

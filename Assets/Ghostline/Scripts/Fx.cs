@@ -14,6 +14,7 @@ namespace Ghostline
         readonly List<Shot> shots = new();
 
         void Awake() => I = this;
+        public static Material Glow => I.glow;
 
         public static void Sparks(Vector3 at, int n)
         {

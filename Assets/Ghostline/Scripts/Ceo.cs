@@ -39,12 +39,43 @@ namespace Ghostline
         public float Range => 1.6f;
 
         void Awake() => agent = GetComponent<NavMeshAgent>();
-        void Start() => agent.enabled = true;      // saved switched off, see Enemy.Start
+        void Start() { agent.enabled = true; Highlight(); }      // saved switched off, see Enemy.Start
+
+        GameObject mark;
+        /// A gold ring at his feet and a light of his own, so nobody has to guess which one he is.
+        void Highlight()
+        {
+            mark = new GameObject("Target mark"); mark.transform.SetParent(transform, false);
+            var l = mark.AddComponent<Light>();
+            l.type = LightType.Point; l.color = new Color(1, 0.93f, 0.8f); l.intensity = 2.2f; l.range = 3.2f; l.shadows = LightShadows.None;
+            var r = mark.AddComponent<LineRenderer>();
+            r.sharedMaterial = Fx.Glow; r.loop = true; r.positionCount = 40; r.useWorldSpace = true; r.widthMultiplier = 0.05f;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.alignment = LineAlignment.TransformZ;
+            r.startColor = r.endColor = new Color(1, 0.72f, 0.2f);
+        }
+
+        void LateUpdate()
+        {
+            if (!mark) return;
+            if (Dead) { Destroy(mark); return; }
+            float floor = GameManager.I.Map.transform.position.y + 0.06f, size = 0.62f + 0.05f * Mathf.Sin(Time.time * 2.4f);
+            mark.transform.SetPositionAndRotation(transform.position + transform.forward * 0.9f + Vector3.up * 1.9f, Quaternion.Euler(90, 0, 0));
+            var r = mark.GetComponent<LineRenderer>();
+            for (int k = 0; k < r.positionCount; k++)
+            {
+                float a = k * Mathf.PI * 2 / r.positionCount;
+                r.SetPosition(k, new Vector3(transform.position.x + Mathf.Cos(a) * size, floor, transform.position.z + Mathf.Sin(a) * size));
+            }
+        }
         void OnEnable() => Interactables.All.Add(this);
         void OnDisable() => Interactables.All.Remove(this);
 
-        public string Prompt(out bool ok) { ok = !Dead; return Dead ? null : "Upload the kill signal"; }
-        public void Interact() { Fx.Sparks(transform.position + Vector3.up * 1.6f, 24); Sfx.At("stun", transform.position, 1); Die("Neural spike"); }
+        public string Prompt(out bool ok)
+        {
+            ok = !Dead && !Alarm.I.Lockdown;
+            return Dead ? null : ok ? "Upload the kill signal" : "His implants are locked down: lose them first";
+        }
+        public void Interact() { Fx.Sparks(transform.position + Vector3.up * 1.6f, 24); Sfx.At("stun", transform.position, 1); Die(GameManager.Spike); }
 
         public void EscortPost(out Vector3 pos, out float yaw)
         {

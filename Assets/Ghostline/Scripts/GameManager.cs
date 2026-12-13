@@ -9,6 +9,7 @@ namespace Ghostline
     public class GameManager : MonoBehaviour
     {
         public enum Phase { Title, Playing, Breach, Travel, Paused, Dead, Won }
+        public const string Spike = "Neural spike";
         public static GameManager I;
 
         public Player player;
@@ -23,10 +24,10 @@ namespace Ghostline
         public bool lasersOff, interlocksOff, targetDown;
         public string method = "";
         public float missionTime;
-        public int timesSeen;
+        public int timesSeen, timesHurt;
         public float speed = 1;
 
-        struct Save { public int floor, clearance, seen; public float time; }
+        struct Save { public int floor, clearance, seen, hurt; public float time; }
         static Save save;
         static bool resume;
 
@@ -51,7 +52,7 @@ namespace Ghostline
                 resume = false;
                 clearance = save.clearance;
                 missionTime = save.time;
-                timesSeen = save.seen;
+                timesSeen = save.seen; timesHurt = save.hurt;
                 SetFloor(save.floor);
                 Begin(false);
             }
@@ -68,7 +69,7 @@ namespace Ghostline
         {
             phase = Phase.Playing;
             Sync();
-            if (fresh) { missionTime = 0; timesSeen = 0; clearance = 0; }
+            if (fresh) { missionTime = 0; timesSeen = timesHurt = 0; clearance = 0; }
             MakeSave();
             Hud.I.Fade(0);
             if (floor == 0)
@@ -90,7 +91,7 @@ namespace Ghostline
             }
         }
 
-        void MakeSave() => save = new Save { floor = floor, clearance = clearance, time = missionTime, seen = timesSeen };
+        void MakeSave() => save = new Save { floor = floor, clearance = clearance, time = missionTime, seen = timesSeen, hurt = timesHurt };
 
         void Update()
         {
@@ -101,11 +102,24 @@ namespace Ghostline
                 else if (phase == Phase.Playing) SetPaused(true);
                 else if (phase == Phase.Paused) SetPaused(false);
             }
+            else if (GameInput.Down(GameInput.Key.Missions) && phase is Phase.Playing or Phase.Paused) ShowMissions(!MissionsOpen);
+        }
+
+        /// The mission screen. The game waits while it is open.
+        public bool MissionsOpen { get; private set; }
+        public void ShowMissions(bool on)
+        {
+            phase = on ? Phase.Paused : Phase.Playing;
+            MissionsOpen = on;
+            Sync();
+            Sfx.Play(on ? "visionOn" : "visionOff", 0.3f);
+            Hud.I.ShowMissions(on);
         }
 
         public void SetPaused(bool on)
         {
             phase = on ? Phase.Paused : Phase.Playing;
+            MissionsOpen = false;
             Sync();
             Hud.I.ShowPause(on);
         }
@@ -207,7 +221,7 @@ namespace Ghostline
             Hud.I.CloseBreach();
             HackSystem.I.ExitCamera();
             phase = Phase.Dead;
-            save.seen = timesSeen;
+            save.seen = timesSeen; save.hurt = timesHurt;
             Sync();
             Hud.I.ShowDead();
         }
@@ -222,7 +236,7 @@ namespace Ghostline
 
         public string Rank(out string line)
         {
-            bool accident = method != "Neural spike";
+            bool accident = method != Spike;
             if (timesSeen == 0 && accident) { line = "They will call it an accident. Nobody will ever look for you."; return "Ghost"; }
             if (timesSeen == 0) { line = "In and out without a single witness."; return "Silent process"; }
             if (timesSeen <= 2) { line = "They saw a shape. They never got a name."; return "Glitch"; }
@@ -237,22 +251,18 @@ namespace Ghostline
         {
             optional = null;
             at = null;
-            if (floor == 0)
+            int step = Mathf.Min(Missions.Current(this), Missions.Steps.Length - 1);
+            at = step switch
             {
-                if (clearance < 1) { at = Terminal.Find(Terminal.Effect.Clearance1); return "Breach the security mainframe"; }
-                at = Elevator.Find(); return "Take the staff lift";
-            }
-            if (floor == 1)
-            {
-                if (clearance >= 2) { at = Elevator.Find(); return "Take Mordane's private lift"; }
-                if (!lasersOff) { at = Terminal.Find(Terminal.Effect.Lasers); return "Shut down the laser grid"; }
-                at = Terminal.Find(Terminal.Effect.Clearance2); return "Steal executive clearance";
-            }
-            if (targetDown) { at = Extraction.Find(); return "Get to the extraction craft"; }
-            at = ceo.Head;
-            if (!interlocksOff) optional = "Optional: break the safety interlocks to stage an accident";
-            else optional = "Chair: overvolt it while he sits. Monument: drop it while he stands under it";
-            return "Kill Silas Mordane";
+                0 => Terminal.Find(Terminal.Effect.Clearance1),
+                2 => Terminal.Find(Terminal.Effect.Lasers),
+                3 => Terminal.Find(Terminal.Effect.Clearance2),
+                5 => ceo.Head,
+                6 => Extraction.Find(),
+                _ => Elevator.Find()
+            };
+            if (step == 5) optional = interlocksOff ? "Chair: overvolt it while he sits. Monument: drop it while he stands under it" : "Optional: break the safety interlocks to stage an accident";
+            return Missions.Steps[step].name;
         }
     }
 }
