@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace Ghostline
 {
@@ -8,10 +10,19 @@ namespace Ghostline
     {
         public float crouchSpeed = 1.9f, walkSpeed = 3.3f, sprintSpeed = 5.6f;
         public float health = 100;
+        [Header("Recovery")]
+        public float healDelay = 5, healRate = 20;
+        [Header("How easily noticed: 1 = standing in the light")]
+        public float crouchExposure = 0.55f, darkExposure = 0.3f;
+        [Header("How far footsteps carry")]
+        public float walkNoise = 3, runNoise = 10;
+        [NonSerialized] public bool unseen, unhurt;      // debug menu switches
 
         public HumanRig rig;
         public bool Crouched { get; private set; }
         public float Speed { get; private set; }
+        /// Fast enough to count as running, whatever the speeds are set to.
+        public bool Running => !Crouched && Speed > Mathf.Lerp(walkSpeed, Mathf.Max(sprintSpeed, walkSpeed + 0.5f), 0.3f);
         public IInteract Focus { get; private set; }
         public string FocusPrompt { get; private set; }
         public bool FocusOk { get; private set; }
@@ -36,9 +47,10 @@ namespace Ghostline
 #if UNITY_EDITOR || GHOSTLINE_BOT
                 if (PlaytestBot.Unseen) return 0;
 #endif
-                float v = Crouched ? 0.55f : 1f;
-                if (InDark) v *= 0.3f;
-                if (Speed > 4) v *= 1.35f; else if (Speed < 0.2f) v *= 0.8f;
+                if (unseen) return 0;
+                float v = Crouched ? crouchExposure : 1f;
+                if (InDark) v *= darkExposure;
+                if (Running) v *= 1.35f; else if (Speed < 0.2f) v *= 0.8f;
                 return v;
             }
         }
@@ -56,7 +68,7 @@ namespace Ghostline
 
         public void Hurt(float dmg, Vector3 from)
         {
-            if (!GameManager.I.Live) return;
+            if (!GameManager.I.Live || unhurt) return;
             health -= dmg;
             LastHurt = Time.time;
             HurtFrom = from;
@@ -105,7 +117,7 @@ namespace Ghostline
             rig.low = Crouched && !CanStand();
 
             Footsteps();
-            if (Time.time - LastHurt > 5 && health < 100) health = Mathf.Min(100, health + Time.deltaTime * 20);
+            if (Time.time - LastHurt > healDelay && health < 100) health = Mathf.Min(100, health + Time.deltaTime * healRate);
             FindFocus(control);
             if (control && Focus != null && FocusOk && GameInput.Down(GameInput.Key.Interact)) Focus.Interact();
         }
@@ -117,10 +129,10 @@ namespace Ghostline
             if (Speed < 0.5f) { stepT = 0.2f; return; }
             stepT -= Time.deltaTime;
             if (stepT > 0) return;
-            bool run = Speed > 4.2f;
+            bool run = Running;
             stepT = run ? 0.29f : Crouched ? 0.62f : 0.46f;
             Sfx.Play("step", run ? 0.5f : Crouched ? 0.07f : 0.2f, Random.Range(0.85f, 1.15f));
-            float radius = run ? 10f : Crouched ? 0 : 3f;
+            float radius = run ? runNoise : Crouched ? 0 : walkNoise;
             if (radius > 0 && Exposure > 0) Enemy.Noise(transform.position, radius, false);
         }
 

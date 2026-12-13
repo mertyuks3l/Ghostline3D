@@ -9,6 +9,8 @@ namespace Ghostline
     {
         public enum Result { Running, Success, Failed }
 
+        public float traceTime = 40, missPenalty = 0.14f, spin = 1, gapSize = 1;
+
         int rings, current;
         float openedAt;
         float[] angle, speed, gap;
@@ -19,7 +21,7 @@ namespace Ghostline
         /// Signed degrees from the signal line to the middle of the active gap. Used by playtests.
         public float Offset => Mathf.DeltaAngle(0, angle[current]);
         public float Trace => trace;
-        public float HalfGap => gap[current] / 2;
+        public float HalfGap => gap[current] * gapSize / 2;
 
         /// False for a moment after opening, so the key press that opened it is never read as a guess.
         public bool Armed => Time.unscaledTime - openedAt > 0.2f;
@@ -52,9 +54,9 @@ namespace Ghostline
 
         public Result Step(float dt, bool hit)
         {
-            for (int i = current; i < rings; i++) angle[i] = Mathf.Repeat(angle[i] + speed[i] * dt, 360);
+            for (int i = current; i < rings; i++) angle[i] = Mathf.Repeat(angle[i] + speed[i] * spin * dt, 360);
             flash = Mathf.MoveTowards(flash, 0, dt * 3); good = Mathf.MoveTowards(good, 0, dt * 3);
-            trace += dt / 40;
+            trace += dt / traceTime;
             if (hit)
             {
                 if (Mathf.Abs(Offset) <= HalfGap)
@@ -63,7 +65,7 @@ namespace Ghostline
                     Sfx.Play("lock", 0.7f, 1 + current * 0.15f);
                     if (current == rings) return Result.Success;
                 }
-                else { flash = 1; trace += 0.14f; Sfx.Play("deny", 0.6f); }
+                else { flash = 1; trace += missPenalty; Sfx.Play("deny", 0.6f); }
             }
             traceFill.style.width = Length.Percent(Mathf.Clamp01(trace) * 100);
             dial.MarkDirtyRepaint();
@@ -78,7 +80,7 @@ namespace Ghostline
             Color cyan = new(0.13f, 0.9f, 1), red = new(1, 0.23f, 0.3f), green = new(0.26f, 1, 0.6f);
             for (int i = 0; i < rings; i++)
             {
-                float r = R - i * 36, mid = angle[i] - 90, h = gap[i] / 2;
+                float r = R - i * 36, mid = angle[i] - 90, h = gap[i] * gapSize / 2;
                 bool active = i == current, done = i < current;
                 p.lineWidth = active ? 16 : 11;
                 p.strokeColor = done ? green : active ? Color.Lerp(cyan, red, flash) : new Color(0.4f, 0.55f, 0.7f, 0.4f);

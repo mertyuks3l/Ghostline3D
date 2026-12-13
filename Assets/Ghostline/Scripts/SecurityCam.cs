@@ -7,7 +7,7 @@ namespace Ghostline
     {
         public Transform head, lens;
         public VisionCone cone;
-        public float sweep = 48, period = 9, viewDistance = 11, viewAngle = 46, pitch = 26;
+        public float sweep = 48, period = 9, viewDistance = 11, viewAngle = 46, pitch = 26, noticeSpeed = 0.55f, loopTime = 25;
         public float suspicion;
 
         float loopUntil, steerYaw, steerPitch, t;
@@ -23,7 +23,7 @@ namespace Ghostline
             title = "Security camera";
             rest = head.localRotation;
             t = Random.value * period;
-            Add("Loop the feed", 2, () => { loopUntil = Time.time + 25; suspicion = 0; }, () => Looped ? "Already looped" : null);
+            Add("Loop the feed", 2, () => { loopUntil = Time.time + loopTime; suspicion = 0; }, () => Looped ? "Already looped" : null);
             Add("Hijack view", 1, () => { steerYaw = 0; steerPitch = pitch; HackSystem.I.EnterCamera(this); });
         }
 
@@ -57,7 +57,7 @@ namespace Ghostline
 
             var gm = GameManager.I;
             bool seen = !blind && gm.Live && Sees(gm.player);
-            suspicion = Mathf.Clamp01(suspicion + Time.deltaTime * (seen ? 0.55f * gm.player.Exposure : -0.5f));
+            suspicion = Mathf.Clamp01(suspicion + Time.deltaTime * (seen ? noticeSpeed * gm.player.Exposure : -0.5f));
             cone.Set(viewDistance, viewAngle, blind ? VisionCone.Off : seen ? VisionCone.Hot : VisionCone.Calm);
             if (suspicion < 1) return;
             if (Alarm.I.level != Alarm.Level.Combat) gm.timesSeen++;
@@ -66,6 +66,7 @@ namespace Ghostline
 
         bool Sees(Player p)
         {
+            if (p.unseen) return false;
             Vector3 to = p.Chest - head.position;
             Vector3 flat = new(to.x, 0, to.z), f = head.forward; f.y = 0;
             if (flat.magnitude > viewDistance || Vector3.Angle(f, flat) > viewAngle / 2) return false;

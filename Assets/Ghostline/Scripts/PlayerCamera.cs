@@ -7,7 +7,7 @@ namespace Ghostline
     [RequireComponent(typeof(Camera))]
     public class PlayerCamera : MonoBehaviour
     {
-        public float distance = 3.1f, shoulder = 0.5f;
+        public float distance = 3.1f, shoulder = 0.5f, fov = 60;
         public Camera Cam { get; private set; }
         public float Yaw { get; private set; }
         public float Pitch { get; private set; } = 12;
@@ -54,8 +54,7 @@ namespace Ghostline
             Yaw += look.x;
             Pitch = Mathf.Clamp(Pitch - look.y, -50, 68);
             var p = gm.player;
-            float sprint = Mathf.InverseLerp(4, 5.6f, p.Speed);
-            Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, 60 + sprint * 7, Time.deltaTime * 6);
+            Cam.fieldOfView = Mathf.Lerp(Cam.fieldOfView, fov + (p.Running ? 7 : 0), Time.deltaTime * 6);
             height = Mathf.Lerp(height, p.Crouched ? (p.rig.low ? 0.75f : 1.05f) : 1.55f, 1 - Mathf.Exp(-Time.deltaTime * 9));
 
             var rot = Quaternion.Euler(Pitch, Yaw, 0);

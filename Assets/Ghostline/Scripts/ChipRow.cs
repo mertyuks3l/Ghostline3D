@@ -6,14 +6,15 @@ namespace Ghostline
     /// A row of little memory chips: one per unit of RAM. Each is either there or spent, never a bar.
     public class ChipRow : VisualElement
     {
-        const float Body = 20, Pin = 5, Gap = 8;
-        readonly float scale;
+        const float Body = 20, Pin = 5, Gap = 8, Widest = 450;
+        readonly float size;
+        float scale;
         int count, full;
         Color colour = new(0.13f, 0.9f, 1);
 
         public ChipRow(int count, float scale = 1)
         {
-            this.scale = scale;
+            size = scale;
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
             Resize(count);
@@ -22,6 +23,7 @@ namespace Ghostline
         void Resize(int n)
         {
             count = n;
+            scale = size * Mathf.Min(1, Widest / Mathf.Max(1, n * (Body + Pin * 2) + (n - 1) * Gap));     // many chips get smaller instead of reaching the subtitles
             style.width = n * (Body + Pin * 2) * scale + (n - 1) * Gap * scale;
             style.height = (Body + Pin * 2) * scale;
             style.flexShrink = 0;

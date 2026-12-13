@@ -22,6 +22,7 @@ namespace Ghostline
         public Vector3 panicRoom;
         public HumanRig rig;
         public Transform eye;
+        public float walkSpeed = 1.45f, panicSpeed = 4.2f, stopTime = 1, noticeSpeed = 0.9f;
 
         public bool Dead { get; private set; }
         public bool Panicking { get; private set; }
@@ -73,7 +74,7 @@ namespace Ghostline
 
             if (Panicking)
             {
-                agent.speed = 4.2f;
+                agent.speed = panicSpeed;
                 Go(panicRoom);
                 rig.pose = HumanRig.Pose.Normal;
                 rig.speed = agent.velocity.magnitude;
@@ -83,11 +84,11 @@ namespace Ghostline
             var s = stops[i];
             if (!atStop)
             {
-                agent.speed = 1.45f;
+                agent.speed = walkSpeed;
                 rig.pose = HumanRig.Pose.Normal;
                 rig.speed = agent.velocity.magnitude;
                 if (!Go(s.pos)) return;
-                atStop = true; t = s.time;
+                atStop = true; t = s.time * stopTime;
                 if (s.seated) { agent.enabled = false; Seated = true; transform.SetPositionAndRotation(s.seat, Quaternion.Euler(0, s.yaw, 0)); }
             }
             rig.speed = 0;
@@ -122,7 +123,7 @@ namespace Ghostline
             var p = gm.player;
             Vector3 to = p.Chest - eye.position; to.y = 0;
             bool sees = gm.Live && to.magnitude < (p.InDark ? 4 : 9) && Vector3.Angle(transform.forward, to) < 55 && !Physics.Linecast(eye.position, p.Chest, Layers.Sight);
-            fear = Mathf.Clamp01(fear + Time.deltaTime * (sees ? 0.9f * p.Exposure : -0.4f));
+            fear = Mathf.Clamp01(fear + Time.deltaTime * (sees ? noticeSpeed * p.Exposure : -0.4f));
             if (fear < 1) return;
             fear = 0;
             if (Alarm.I.level != Alarm.Level.Combat) gm.timesSeen++;

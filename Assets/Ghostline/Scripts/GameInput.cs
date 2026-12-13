@@ -7,7 +7,7 @@ namespace Ghostline
     /// All player input goes through here, so playtests can drive the game without a keyboard.
     public static class GameInput
     {
-        public enum Key { Interact, Vision, Hack1, Hack2, Hack3, Crouch, Pause, Confirm }
+        public enum Key { Interact, Vision, Hack1, Hack2, Hack3, Crouch, Pause, Confirm, Debug }
 
         public static bool Simulated;
         public static Vector2 SimMove, SimLook;
@@ -22,6 +22,7 @@ namespace Ghostline
         {
             get
             {
+                if (DebugMenu.Blocking) return Vector2.zero;
                 if (Simulated) return SimMove;
                 var k = Keyboard.current;
                 if (k == null) return Vector2.zero;
@@ -30,11 +31,13 @@ namespace Ghostline
             }
         }
 
-        public static Vector2 Look => Simulated ? SimLook : Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() * Sensitivity : Vector2.zero;
-        public static bool Sprint => Simulated ? SimSprint : Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed;
+        public static Vector2 Look => DebugMenu.Blocking ? Vector2.zero : Simulated ? SimLook : Mouse.current != null && Cursor.lockState == CursorLockMode.Locked ? Mouse.current.delta.ReadValue() * Sensitivity : Vector2.zero;
+        public static bool Sprint => !DebugMenu.Blocking && (Simulated ? SimSprint : Keyboard.current != null && Keyboard.current.leftShiftKey.isPressed);
 
-        public static bool Down(Key key)
+        /// The debug menu takes the keyboard while it is open. Only the menu itself asks with forMenu.
+        public static bool Down(Key key, bool forMenu = false)
         {
+            if (!forMenu && DebugMenu.Blocking) return false;
             if (simDown.TryGetValue(key, out int f) && f == Time.frameCount) return true;
             var k = Keyboard.current;
             if (Simulated || k == null) return false;
@@ -48,6 +51,7 @@ namespace Ghostline
                 Key.Crouch => k.cKey.wasPressedThisFrame || k.leftCtrlKey.wasPressedThisFrame,
                 Key.Pause => k.escapeKey.wasPressedThisFrame,
                 Key.Confirm => k.spaceKey.wasPressedThisFrame,
+                Key.Debug => k.f1Key.wasPressedThisFrame,
                 _ => false
             };
         }

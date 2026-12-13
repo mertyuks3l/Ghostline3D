@@ -36,6 +36,7 @@ namespace Ghostline
             var font = FontAsset.CreateFontAsset("Bahnschrift", "Regular") ?? FontAsset.CreateFontAsset("Segoe UI", "Regular") ?? FontAsset.CreateFontAsset("Arial", "Regular");
             if (font) root.style.unityFontDefinition = FontDefinition.FromSDFFont(font);
             Build();
+            gameObject.AddComponent<DebugMenu>();
         }
 
         // ------------------------------------------------------------ construction
@@ -137,7 +138,7 @@ namespace Ghostline
             tint.style.opacity = Mathf.MoveTowards(tint.resolvedStyle.opacity, show && (hs.Vision || hs.Hijacked) ? 1 : 0, dt * 5);
             hurt.style.opacity = gm.phase == GameManager.Phase.Dead ? 0.8f : show ? Mathf.Clamp01(1 - (Time.time - p.LastHurt) * 1.8f) * 0.4f + Mathf.Clamp01(0.45f - p.health / 100) * 0.7f : 0;
 
-            if (gm.phase == GameManager.Phase.Breach && breaching) RunBreach(dt);
+            if (gm.phase == GameManager.Phase.Breach && breaching) RunBreach(Time.deltaTime);
             if (!show) return;
 
             // The goal shows when it changes, then gets out of the way. Network vision (Q) brings it back.
@@ -208,8 +209,8 @@ namespace Ghostline
                 var o = t.options[i];
                 ((Label)r[0]).text = (i + 1).ToString();
                 ((Label)r[1]).text = o.label;
-                ((ChipRow)r[2]).Set(o.cost, o.cost, hs.ram < o.cost && hs.UploadIndex != i ? Red : Cyan);
-                r.EnableInClassList("off", o.blocked() != null || hs.ram < o.cost && hs.UploadIndex != i);
+                ((ChipRow)r[2]).Set(o.cost, o.cost, !hs.CanPay(o) && hs.UploadIndex != i ? Red : Cyan);
+                r.EnableInClassList("off", o.blocked() != null || !hs.CanPay(o) && hs.UploadIndex != i);
                 r[3].style.width = Length.Percent(hs.UploadIndex == i ? hs.Uploading * 100 : 0);
             }
         }
@@ -331,6 +332,7 @@ namespace Ghostline
             { "Q", "Network vision: see devices and tagged enemies through walls, and your current goal" },
             { "E", "Use terminals and lifts. Leave a hijacked camera" },
             { "Esc", "Pause" },
+            { "F1", "Debug menu: change the game's values while you play" },
         };
 
         void HelpRows(VisualElement p)
@@ -364,6 +366,7 @@ namespace Ghostline
             Btn(row, "Resume", () => GameManager.I.SetPaused(false), true);
             Btn(row, "Restart floor", () => GameManager.I.Retry());
             Btn(row, "Title screen", () => GameManager.I.ToTitle());
+            Btn(row, "Debug menu", () => DebugMenu.I.Show(true));
         }
 
         static void Slide(VisualElement p, string name, float a, float b, float v, System.Action<float> set)

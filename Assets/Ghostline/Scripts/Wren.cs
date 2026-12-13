@@ -69,7 +69,7 @@ namespace Ghostline
         void Update()
         {
             var gm = GameManager.I;
-            bool paused = gm.phase == GameManager.Phase.Paused;
+            bool paused = gm.phase == GameManager.Phase.Paused || DebugMenu.Holding;
             if (paused != held) { held = paused; if (held) voice.Pause(); else voice.UnPause(); }
             WrenFeed.Voice = Mouth(paused);
             if (paused) return;
