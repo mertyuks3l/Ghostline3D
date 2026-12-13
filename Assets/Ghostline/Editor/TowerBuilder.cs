@@ -46,6 +46,10 @@ namespace Ghostline.EditorTools
         [MenuItem("Ghostline/Build for Linux")]
         public static void BuildLinux() => BuildTo("Build/Linux/Ghostline.x86_64");
 
+        /// Windows last, so the editor is left set to Windows.
+        [MenuItem("Ghostline/Build for Windows and Linux")]
+        public static void BuildBoth() { BuildLinux(); BuildWindows(); }
+
         /// The same game plus the playtest bot: Ghostline.exe -ghostlineBot CarefulChair. Not for players.
         public static void BuildBot(string exe) => BuildTo(exe, "GHOSTLINE_BOT");
 
