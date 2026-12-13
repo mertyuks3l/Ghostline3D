@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using Random = UnityEngine.Random;
+
+namespace Ghostline
+{
+    /// One brain for guards, sentry robots and drones. They differ in numbers, rig and which exploits work.
+    [RequireComponent(typeof(NavMeshAgent))]
+    public class Enemy : Hackable
+    {
+        public enum Kind { Guard, Sentry, Drone }
+        public enum State { Patrol, Investigate, Combat, Search, Rerouted, Disabled }
+        [Serializable] public struct Stop { public Vector3 pos; public float yaw, wait; }
+
+        public static readonly List<Enemy> Active = new();
+
+        public Kind kind;
+        public string displayName;
+        public Stop[] route;
+        public Ceo escort;                // bodyguards shadow the CEO instead of walking a route
+        public HumanRig rig;
+        public MachineRig machine;
+        public VisionCone cone;
+        public Transform eye, muzzle;
+
+        [Header("Senses")]
+        public float viewDistance = 11, viewAngle = 82;
+        [Header("Movement")]
+        public float patrolSpeed = 1.5f, alertSpeed = 2.6f, chaseSpeed = 4f, holdRange = 8;
+        [Header("Weapon")]
+        public float damage = 6, shotGap = 0.18f, burstPause = 1.1f, windup = 0.7f;
+        public int burst = 3;
+
+        [NonSerialized] public bool tagged;
+        public State state { get; private set; }
+        public float suspicion { get; private set; }
+        public bool SeesPlayer { get; private set; }
+
+        NavMeshAgent agent;
+        int stop;
+        float waitT, disabledUntil, lookT, searchUntil, fireT, seenFor, baseYaw;
+        int shots;
+        bool arrived;
+        Vector3 goal;
+
+        public bool OpensDoors => kind != Kind.Drone && state != State.Disabled;
+        public override Vector3 Anchor => kind == Kind.Drone ? machine.Body.position : transform.position + Vector3.up * (1.35f);
+        public override string Status => state switch
+        {
+            State.Disabled => "Down " + Mathf.CeilToInt(disabledUntil - Time.time) + "s",
+            State.Combat => "Hostile", State.Search => "Searching", State.Investigate => "Suspicious", State.Rerouted => "Following orders", _ => "On patrol"
+        };
+
+        void Awake()
+        {
+            agent = GetComponent<NavMeshAgent>();
+            string Down() => state == State.Disabled ? "Already down" : null;
+            switch (kind)
+            {
+                case Kind.Guard:
+                    title = string.IsNullOrEmpty(displayName) ? "Guard" : displayName;
+                    Add("Scramble optics", 3, () => Disable(10), Down);
+                    Add("Fake radio order", 3, Reroute, () => state == State.Combat ? "Not while hunting you" : Down());
+                    break;
+                case Kind.Sentry:
+                    title = "Walker mech";
+                    Add("Force reboot", 4, () => Disable(14), Down);
+                    break;
+                case Kind.Drone:
+                    title = "Drone";
+                    Add("Crash rotors", 3, () => Disable(16), Down);
+                    break;
+            }
+        }
+
+        /// Agents are saved switched off: in a built game they load before the NavMesh does and would stay stuck.
+        void Start() => agent.enabled = true;
+
+        protected override void OnEnable() { base.OnEnable(); Active.Add(this); arrived = false; }
+        protected override void OnDisable() { base.OnDisable(); Active.Remove(this); }
+
+        // ---------------------------------------------------------------- inputs
+
+        /// Make a sound. Walls muffle small noises; loud ones carry.
+        public static void Noise(Vector3 pos, float radius, bool loud)
+        {
+            foreach (var e in Active) e.Hear(pos, radius, loud);
+        }
+
+        public void Hear(Vector3 pos, float radius, bool loud)
+        {
+            if (state is State.Combat or State.Disabled || !GameManager.I.Live) return;
+            if (Mathf.Abs(pos.y - transform.position.y) > 4) return;
+            float d = Vector3.Distance(pos, transform.position);
+            if (!loud && Physics.Linecast(pos + Vector3.up, transform.position + Vector3.up, Layers.Sight)) radius *= 0.5f;
+            if (d > radius) return;
+            suspicion = Mathf.Max(suspicion, loud ? 0.35f : 0.3f);
+            Investigate(pos);
+        }
+
+        public void OnAlarm(Vector3 pos)
+        {
+            if (state == State.Disabled) return;
+            if ((pos - transform.position).sqrMagnitude > 20 * 20) return;
+            Enter(State.Combat);
+        }
+
+        public void Disable(float seconds)
+        {
+            disabledUntil = Time.time + seconds;
+            Enter(State.Disabled);
+            suspicion = 0;
+            agent.isStopped = true;
+            Fx.Sparks(Anchor, kind == Kind.Guard ? 14 : 30);
+            Sfx.At(kind == Kind.Guard ? "stun" : "powerdown", transform.position, 0.8f);
+        }
+
+        void Reroute()
+        {
+            // Send him to whichever patrol post on this floor is farthest away.
+            Vector3 best = transform.position; float far = 0;
+            foreach (var e in Active)
+                foreach (var s in e.route)
+                {
+                    float d = (s.pos - transform.position).sqrMagnitude;
+                    if (d > far) { far = d; best = s.pos; }
+                }
+            goal = best;
+            Enter(State.Rerouted);
+            Sfx.At("radio", transform.position, 0.7f);
+        }
+
+        void Investigate(Vector3 pos)
+        {
+            if (NavMesh.SamplePosition(pos, out var hit, 3, NavMesh.AllAreas)) pos = hit.position;
+            goal = pos;
+            if (state != State.Investigate) Sfx.At("huh", transform.position, 0.5f);
+            Enter(State.Investigate);
+        }
+
+        void Enter(State s)
+        {
+            state = s;
+            arrived = false;
+            lookT = 0;
+            agent.isStopped = false;
+            if (s == State.Combat) { fireT = windup; shots = burst; seenFor = 0; }
+            if (s == State.Search) searchUntil = Time.time + Random.Range(13f, 19f);
+        }
+
+        // ---------------------------------------------------------------- brain
+
+        void Update()
+        {
+            var gm = GameManager.I;
+            float dt = Time.deltaTime;
+
+            if (state == State.Disabled)
+            {
+                if (rig) rig.pose = HumanRig.Pose.Stunned;
+                if (machine) machine.down = true;
+                SeesPlayer = false;
+                cone.Set(viewDistance, viewAngle, VisionCone.Off);
+                Animate();
+                if (Time.time < disabledUntil) return;
+                if (rig) rig.pose = HumanRig.Pose.Normal;
+                if (machine) machine.down = false;
+                Enter(Alarm.I.level == Alarm.Level.Combat ? State.Combat : State.Search);
+                return;
+            }
+
+            Sense(gm, dt);
+            switch (state)
+            {
+                case State.Patrol: Patrol(dt); break;
+                case State.Investigate: GoLook(alertSpeed, 3.4f, dt); break;
+                case State.Rerouted: GoLook(alertSpeed, 8f, dt); break;
+                case State.Combat: Combat(gm, dt); break;
+                case State.Search: Search(dt); break;
+            }
+            Animate();
+            cone.Set(viewDistance, viewAngle, state == State.Combat ? VisionCone.Hot : suspicion > 0.02f || state is State.Investigate or State.Search ? VisionCone.Warm : VisionCone.Calm);
+        }
+
+        void Sense(GameManager gm, float dt)
+        {
+            var p = gm.player;
+            SeesPlayer = gm.Live && CanSee(p);
+            float d = Vector3.Distance(p.transform.position, transform.position);
+            if (SeesPlayer)
+            {
+                float near = 1 - Mathf.Clamp01(d / viewDistance);
+                float rate = Mathf.Lerp(0.28f, 2f, near * near) * p.Exposure;
+                if (Alarm.I.level != Alarm.Level.Calm) rate *= 1.6f;
+                suspicion += rate * dt;
+                if (state is State.Patrol or State.Rerouted && suspicion > 0.45f) Investigate(p.transform.position);
+                else if (state == State.Investigate) goal = p.transform.position;
+            }
+            else if (gm.Live && d < 1.1f && Mathf.Abs(p.transform.position.y - transform.position.y) < 1) suspicion += dt * 1.6f * Mathf.Min(1, p.Exposure * 3);   // bumped into
+            else suspicion -= dt * 0.22f;
+            suspicion = Mathf.Clamp01(suspicion);
+
+            if (suspicion >= 1 || (SeesPlayer && state == State.Combat))
+            {
+                if (Alarm.I.level != Alarm.Level.Combat) gm.timesSeen++;
+                Alarm.I.Sighted(p.transform.position);
+                if (state != State.Combat) Enter(State.Combat);
+                suspicion = 1;
+            }
+        }
+
+        bool CanSee(Player p)
+        {
+            Vector3 to = p.Chest - eye.position;
+            Vector3 flat = new(to.x, 0, to.z);
+            float range = p.InDark ? viewDistance * 0.55f : viewDistance;
+            if (flat.magnitude > range || Mathf.Abs(to.y) > 4) return false;
+            if (Vector3.Angle(transform.forward, flat) > viewAngle / 2) return false;
+            return !Physics.Linecast(eye.position, p.Chest, Layers.Sight) || !Physics.Linecast(eye.position, p.HeadPos, Layers.Sight);
+        }
+
+        void Patrol(float dt)
+        {
+            if (escort && escort.isActiveAndEnabled && !GameManager.I.targetDown)
+            {
+                escort.EscortPost(out var ep, out float ey);
+                if (MoveTo(ep, patrolSpeed * 1.15f)) Face(ey, dt);
+                return;
+            }
+            if (route.Length == 0) return;
+            var s = route[stop];
+            if (!MoveTo(s.pos, patrolSpeed)) { waitT = s.wait; baseYaw = s.yaw; return; }
+            // Idle guards slowly look left and right, so a post is never a fixed cone.
+            Face(baseYaw + Mathf.Sin(Time.time * 0.8f) * (route.Length == 1 ? 32 : 18), dt);
+            if (route.Length > 1 && (waitT -= dt) <= 0) { stop = (stop + 1) % route.Length; arrived = false; }
+        }
+
+        void GoLook(float speed, float linger, float dt)
+        {
+            if (!MoveTo(goal, speed)) { baseYaw = transform.eulerAngles.y; return; }
+            lookT += dt;
+            Face(baseYaw + Mathf.Sin(lookT * 2.1f) * 75, dt);
+            if (lookT > linger) { Enter(State.Patrol); suspicion = Mathf.Min(suspicion, 0.2f); }
+        }
+
+        void Search(float dt)
+        {
+            if (Time.time > searchUntil || Alarm.I.level == Alarm.Level.Calm) { Enter(State.Patrol); suspicion = 0; return; }
+            if (goal == Vector3.zero || lookT > 1.8f)
+            {
+                Vector2 r = Random.insideUnitCircle * 9;
+                if (NavMesh.SamplePosition(Alarm.I.lastKnown + new Vector3(r.x, 0, r.y), out var hit, 4, NavMesh.AllAreas)) goal = hit.position;
+                arrived = false; lookT = 0;
+            }
+            if (!MoveTo(goal, alertSpeed)) { baseYaw = transform.eulerAngles.y; return; }
+            lookT += dt;
+            Face(baseYaw + Mathf.Sin(lookT * 2.6f) * 80, dt);
+        }
+
+        void Combat(GameManager gm, float dt)
+        {
+            if (Alarm.I.level != Alarm.Level.Combat || !gm.Live) { goal = Alarm.I.lastKnown; Enter(State.Search); return; }
+            var p = gm.player;
+            if (!SeesPlayer)
+            {
+                seenFor = 0;
+                if (MoveTo(Alarm.I.lastKnown, chaseSpeed)) { lookT += dt; Face(transform.eulerAngles.y + 60, dt); }
+                return;
+            }
+            seenFor += dt;
+            Vector3 to = p.transform.position - transform.position;
+            arrived = false;
+            if (to.magnitude > holdRange) MoveTo(p.transform.position, chaseSpeed); else agent.ResetPath();
+            Face(Quaternion.LookRotation(new Vector3(to.x, 0, to.z)).eulerAngles.y, dt * 2);
+            if (seenFor < windup || (fireT -= dt) > 0) return;
+            if (--shots <= 0) { shots = burst; fireT = burstPause; } else fireT = shotGap;
+            Shoot(p, to.magnitude);
+        }
+
+        void Shoot(Player p, float d)
+        {
+            float chance = Mathf.Lerp(0.8f, 0.28f, d / 15) * (p.Speed > 4 ? 0.6f : 1) * (p.Crouched ? 0.85f : 1);
+            bool hit = Random.value < chance && !Physics.Linecast(eye.position, p.Chest, Layers.Sight);
+            Vector3 end = p.Chest + (hit ? Vector3.zero : Random.onUnitSphere * 0.9f);
+            if (!hit && Physics.Raycast(muzzle.position, end - muzzle.position, out var wall, 30, Layers.Sight)) { end = wall.point; Fx.Sparks(end, 5); }
+            Fx.Tracer(muzzle.position, end, kind == Kind.Drone);
+            Sfx.At(kind == Kind.Drone ? "zap" : "shot", transform.position, 0.6f);
+            if (rig) rig.Recoil();
+            if (hit) p.Hurt(damage, transform.position);
+        }
+
+        // ---------------------------------------------------------------- helpers
+
+        /// Walk there. True once we have arrived.
+        bool MoveTo(Vector3 pos, float speed)
+        {
+            if (!agent.isOnNavMesh) return true;
+            agent.speed = speed;
+            Vector3 flat = pos - transform.position; flat.y = 0;
+            float close = kind == Kind.Sentry ? 0.9f : 0.45f;
+            if (arrived && flat.magnitude < close + 0.8f) return true;
+            arrived = flat.magnitude < close || (agent.hasPath && !agent.pathPending && agent.remainingDistance < close);
+            if (arrived) { agent.ResetPath(); return true; }
+            if (!agent.hasPath || (agent.destination - pos).sqrMagnitude > 0.5f) agent.SetDestination(pos);
+            return false;
+        }
+
+        void Face(float yaw, float dt) =>
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, yaw, 0), dt * 190);
+
+        void Animate()
+        {
+            float v = agent.velocity.magnitude;
+            bool hostile = state == State.Combat;
+            if (rig)
+            {
+                rig.speed = state == State.Disabled ? 0 : v;
+                rig.aim = Mathf.MoveTowards(rig.aim, hostile ? 1 : state is State.Investigate or State.Search ? 0.55f : 0, Time.deltaTime * 4);
+            }
+            if (machine)
+            {
+                machine.velocity = agent.velocity;
+                machine.lookAt = hostile && SeesPlayer ? GameManager.I.player.Chest : (Vector3?)null;
+            }
+        }
+    }
+}
