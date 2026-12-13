@@ -13,6 +13,7 @@ namespace Ghostline
     {
         public static bool Unseen;       // verify mission flow without stealth
         public bool careful;             // defend with exploits, the way a player would
+        public bool rush;                // sprint everywhere and never hide: this is supposed to fail
         int defended;
         public string step = "";
         public bool finished, failed;
@@ -57,7 +58,7 @@ namespace Ghostline
 
         void Update()
         {
-            if (!careful || !G || !G.Playing || HackSystem.I.UploadIndex >= 0) return;
+            if (!(careful || rush) || !G || !G.Playing || HackSystem.I.UploadIndex >= 0) return;
             foreach (var h in Hackable.All)
             {
                 bool threat = h is Enemy e ? e.SeesPlayer && e.suspicion > 0.12f && e.state != Enemy.State.Disabled : h is SecurityCam c && c.suspicion > 0.3f && !c.Looped;
@@ -73,6 +74,7 @@ namespace Ghostline
         IEnumerator Walk(Vector3 to, float close = 0.6f, bool sprint = false, float limit = 60)
         {
             if (careful) { sprint = false; limit *= 4; }
+            if (rush) sprint = true;
             var path = new NavMeshPath();
             NavMesh.SamplePosition(to, out var goal, 3, NavMesh.AllAreas);
             float t = 0, stuck = 0; Vector3 last = P.transform.position;
@@ -201,7 +203,7 @@ namespace Ghostline
                 t += Time.deltaTime;
                 yield return null;
             }
-            if (!term.done && careful && G.Playing) { Log("interrupted, trying again"); yield return Breach(e); yield break; }
+            if (!term.done && (careful || rush) && G.Playing) { Log("interrupted, trying again"); yield return new WaitForSeconds(0.5f); yield return Breach(e); yield break; }
             Log($"breach {e}: {(term.done ? "success" : "FAILED")} in {t:0.0}s");
             if (!term.done) failed = true;
         }
@@ -285,7 +287,7 @@ namespace Ghostline
                 float t = 0;
                 while (!G.targetDown && t < 120 && !failed)
                 {
-                    yield return Walk(G.ceo.transform.position, 1.2f, true, 4); failed = false;
+                    yield return Walk(G.ceo.transform.position, 1.2f, true, 4); if (G.phase == GameManager.Phase.Dead) yield break; failed = false;
                     if (P.Focus as Object == G.ceo) GameInput.Press(GameInput.Key.Interact);
                     t += 1; yield return null;
                 }
@@ -315,7 +317,7 @@ namespace Ghostline
                 G.Retry(); yield return null; yield return null;
                 while (!G || !G.Playing) yield return null;
                 yield return new WaitForSeconds(1);
-                Log($"retry put me on floor {G.floor + 1} with clearance {G.clearance}, health {P.health}");
+                Log($"retry put me on floor {G.floor + 1} with clearance {G.clearance}, health {P.health}/{P.maxHealth}");
             }
             finished = true;
             Log($"deaths={deaths} " + (G.phase == GameManager.Phase.Won ? "RUN PASSED" : "RUN FAILED"));
@@ -421,6 +423,9 @@ namespace Ghostline
             yield return new WaitForSeconds(1); Shot("ceo_seated", G.ceo.transform, 40, 3.4f, 0.9f);
             finished = true; Log("RUN cast done");
         }
+
+        /// The shortcut stealth has to beat: sprint from goal to goal and stab him.
+        IEnumerator Rush() { careful = false; rush = true; return Careful("spike"); }
 
         IEnumerator CarefulChair() => Careful("chair");
         IEnumerator CarefulMonument() => Careful("monument");
