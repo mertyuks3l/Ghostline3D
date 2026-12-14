@@ -18,10 +18,10 @@ namespace Ghostline.EditorTools
 {
     /// Assembles the whole game from the Blender models and TowerData.
     /// Ghostline > Build everything is repeatable: edit TowerData, run it again.
-    public static class TowerBuilder
+    public static partial class TowerBuilder
     {
         const string Dir = "Assets/Ghostline/", Gen = Dir + "Generated/", ScenePath = Dir + "Scenes/MordaneTower.unity";
-        const float Cell = 2, FloorGap = 60, WallH = 4;
+        const float Cell = 2, WallH = 4;
         const float DeckH = 0.6f, DeckW = 3.4f, RampL = 2.4f;      // the Platform model, see ArtSource/build_models.py
 
         static readonly Dictionary<string, Material> mats = new();
@@ -54,6 +54,9 @@ namespace Ghostline.EditorTools
 
         /// The same game plus the playtest bot: Ghostline.exe -ghostlineBot CarefulChair. Not for players.
         public static void BuildBot(string exe, bool profile = false) => BuildTo(exe, profile ? BuildOptions.Development : BuildOptions.None, "GHOSTLINE_BOT");
+
+        /// From the command line: -executeMethod Ghostline.EditorTools.TowerBuilder.BuildTest -to C:/somewhere/Ghostline.exe
+        public static void BuildTest() { var a = Environment.GetCommandLineArgs(); BuildBot(a[Array.IndexOf(a, "-to") + 1]); }
 
         static void BuildTo(string exe, BuildOptions options = BuildOptions.None, params string[] defines)
         {
@@ -142,6 +145,14 @@ namespace Ghostline.EditorTools
             M("Crimson", "a3182b", 0.25f, 0.55f); M("Olive", "555b41", 0, 0.25f); M("Shell", "d5dae2", 0.1f, 0.65f); M("SkinDark", "7f4e35", 0, 0.35f);
             M("SkinPale", "d3a98f", 0, 0.35f); M("HairPink", "ee2a88", 0, 0.45f); M("HairTip", "24c3e2", 0, 0.45f); M("HairWhite", "9aa0ae", 0, 0.4f);
 
+            // Halo Arena: warm and worn backstage, plum, pearl and rose gold out front
+            M("Plaster", "a39587", 0, 0.2f); M("Breeze", "94877a", 0, 0.15f); M("BreezeB", "7f7266", 0, 0.15f); M("Oxblood", "74242f", 0, 0.6f); M("Cream", "e0d0b0", 0, 0.3f);
+            M("Screed", "7a7069", 0, 0.5f); M("Plank", "94623d", 0, 0.5f); M("PlankB", "7a4d2e", 0, 0.5f); M("Walnut", "4d2f22", 0, 0.55f); M("Velvet", "8a3560", 0, 0.12f);
+            M("Plum", "432850", 0.05f, 0.4f); M("Soot", "241e26", 0.1f, 0.4f); M("Steel", "8f878c", 0.6f, 0.5f); M("Rosegold", "dc9680", 0.7f, 0.65f); M("Pearl", "ece4ee", 0, 0.45f);
+            M("Teal", "2f8f8a", 0, 0.65f); M("Foam", "3b3048", 0, 0.05f); M("Carpet", "4b2a47", 0, 0.05f); M("Blossom", "ff8fc4", 0, 0.2f); M("Rust", "a3552f", 0.1f, 0.3f);
+            M("ShirtA", "c2477a", 0, 0.25f); M("ShirtB", "3f7f9f", 0, 0.25f); M("ShirtC", "d9a441", 0, 0.25f); M("ShirtD", "7a5cc0", 0, 0.25f); M("Mirror", "93a3ba", 0.5f, 0.7f);
+            M("NPink", "ff5fb0", 0, 0.5f, 3f); M("NWarm", "ffc98a", 0, 0.5f, 2.6f); M("NViolet", "9a5cff", 0, 0.5f, 3f);
+
             Material S(string n, string shader)
             {
                 string path = Dir + "Materials/" + n + ".mat";
@@ -149,7 +160,7 @@ namespace Ghostline.EditorTools
                 if (!m) { m = new Material(Shader.Find(shader)); AssetDatabase.CreateAsset(m, path); }
                 return mats[n] = m;
             }
-            S("Glow", "Ghostline/Glow"); S("NightSky", "Ghostline/NightSky");
+            S("Glow", "Ghostline/Glow"); S("NightSky", "Ghostline/NightSky"); S("LedWall", "Ghostline/LedWall"); S("Beam", "Ghostline/Beam");
         }
 
         static void ImportModels()
@@ -268,11 +279,27 @@ namespace Ghostline.EditorTools
                 var mesh = r.GetComponent<MeshFilter>().sharedMesh;
                 for (int s = 0; s < mesh.subMeshCount; s++)
                 {
-                    var key = (root, r.sharedMaterials[s], chunk);
+                    var key = (root, Skinned(r.sharedMaterials[s]), chunk);
                     if (!batch.TryGetValue(key, out var list)) batch[key] = list = new List<CombineInstance>();
                     list.Add(new CombineInstance { mesh = mesh, subMeshIndex = s, transform = trs * r.localToWorldMatrix });
                 }
             }
+        }
+
+        /// A plain box, merged with everything else of the same material.
+        static void Block(string material, Transform root, Vector3 centre, Vector3 size)
+        {
+            var key = (root, mats[material], 999);
+            if (!batch.TryGetValue(key, out var list)) batch[key] = list = new List<CombineInstance>();
+            list.Add(new CombineInstance { mesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx"), transform = Matrix4x4.TRS(centre, Quaternion.identity, size) });
+        }
+
+        /// The same box as an object of its own, for things that move.
+        static void LooseBlock(string material, Transform parent, Vector3 centre, Vector3 size)
+        {
+            var g = New(material + " block", parent, centre); g.transform.localScale = size;
+            g.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            g.AddComponent<MeshRenderer>().sharedMaterial = mats[material];
         }
 
         static void FlushStatics()
@@ -398,12 +425,12 @@ namespace Ghostline.EditorTools
 
             // One brain, five bodies: people with different amounts of person left in them, and one with none.
             CapsuleCollider cap; Enemy e;
-            foreach (var (n, who) in new[] { ("Guard", "Corporate soldier"), ("Merc", "Chromed mercenary"), ("Borg", "Optic borg"), ("Android", "Combat android"), ("Enforcer", "Mordane's enforcer") })
+            foreach (var (n, job) in new[] { ("Guard", "Corporate soldier"), ("Merc", "Chromed mercenary"), ("Borg", "Optic borg"), ("Android", "Combat android"), ("Enforcer", "Bodyguard") })
             {
                 g = new GameObject(n); Rigged(n, g.transform);
                 Agent(g, 0.35f, 10, 420);
                 cap = g.AddComponent<CapsuleCollider>(); cap.height = 1.8f; cap.radius = 0.3f; cap.center = Vector3.up * 0.9f;
-                e = g.AddComponent<Enemy>(); e.kind = Enemy.Kind.Guard; e.displayName = who; e.data = guardStats;
+                e = g.AddComponent<Enemy>(); e.kind = Enemy.Kind.Guard; e.displayName = job; e.data = guardStats;
                 Glimmer(g.transform, new Vector3(-0.5f, 1.9f, 1.1f), Hex("#c9d6ff"), 1.1f, 2.4f); e.rig = Animate(g);
                 e.eye = New("Eye", g.transform, new Vector3(0, 1.62f, 0.1f)).transform; e.muzzle = New("Muzzle", g.transform, new Vector3(0.22f, 1.4f, 0.95f)).transform;
                 e.cone = Cone(g.transform, g.transform);
@@ -432,12 +459,15 @@ namespace Ghostline.EditorTools
             spot.type = LightType.Spot; spot.spotAngle = 52; spot.innerSpotAngle = 20; spot.range = 9; spot.intensity = 24; spot.color = Hex("#ff6a5a");
             SetLayer(g, Layers.Enemy); Save(g);
 
-            g = new GameObject("CEO"); Rigged("CEO", g.transform);
-            Agent(g, 0.32f, 8, 300);
-            cap = g.AddComponent<CapsuleCollider>(); cap.height = 1.8f; cap.radius = 0.28f; cap.center = Vector3.up * 0.9f;
-            var ceo = g.AddComponent<Ceo>(); ceo.rig = Animate(g);
-            ceo.eye = New("Eye", g.transform, new Vector3(0, 1.62f, 0.1f)).transform;
-            SetLayer(g, Layers.Enemy); Save(g);
+            foreach (var (n, cast) in new[] { ("CEO", Barks.Cast.Mordane), ("Mirelle", Barks.Cast.Mirelle) })
+            {
+                g = new GameObject(n); Rigged(n, g.transform);
+                Agent(g, 0.32f, 8, 300).avoidancePriority = 10;        // everyone else steps aside
+                cap = g.AddComponent<CapsuleCollider>(); cap.height = 1.8f; cap.radius = 0.28f; cap.center = Vector3.up * 0.9f;
+                var who = g.AddComponent<Target>(); who.rig = Animate(g); who.cast = cast;
+                who.eye = New("Eye", g.transform, new Vector3(0, 1.62f, 0.1f)).transform;
+                SetLayer(g, Layers.Enemy); Save(g);
+            }
 
             g = new GameObject("SecurityCamera"); Rigged("SecurityCamera", g.transform);
             var sc = g.AddComponent<SecurityCam>(); sc.head = Find(g, "Head");
@@ -493,10 +523,12 @@ namespace Ghostline.EditorTools
         static FloorMap BuildFloor(int index, Transform world)
         {
             var spec = TowerData.Floors[index];
-            var go = New(spec.title, world, Vector3.up * (index * FloorGap));
+            Wear(spec.skin);
+            var go = New(spec.title, world, Vector3.up * spec.height);
             var t = go.transform;
             var map = go.AddComponent<FloorMap>();
             map.title = spec.title;
+            map.ambient = spec.ambient.Split(' ').Select(Hex).ToArray();
             map.rows = spec.rows.Replace("\r", "").Split('\n');
             int W = map.Width, D = map.Depth;
             if (map.rows.Any(r => r.Length != W)) throw new Exception(spec.title + ": rows differ in length");
@@ -511,6 +543,7 @@ namespace Ghostline.EditorTools
                 var a = r.Split('|');
                 var rm = New("Room " + a[1], t).AddComponent<Room>();
                 rm.id = a[0][0]; rm.label = a[1]; rm.lampOff = mats["LampOff"];
+                rm.dim = spec.dim.Contains(rm.id); rm.openAir = Ext(rm.id) || spec.noCeiling.Contains(rm.id);
                 int c0 = 99, c1 = -1, z0 = 99, z1 = -1;
                 for (int z = 0; z < D; z++) for (int c = 0; c < W; c++) if (map.At(c, z) == rm.id) { c0 = Mathf.Min(c0, c); c1 = Mathf.Max(c1, c); z0 = Mathf.Min(z0, z); z1 = Mathf.Max(z1, z); }
                 var lights = new List<Light>(); var lamps = new List<Renderer>();
@@ -520,11 +553,18 @@ namespace Ghostline.EditorTools
                     for (int i = 0; i < nx; i++)
                         for (int k = 0; k < nz; k++)
                         {
-                            var p = P(c0 + w * (i + 0.5f) / nx, z0 + d * (k + 0.5f) / nz, WallH);
-                            if (!spec.noCeiling.Contains(rm.id)) lamps.Add(Model("CeilLamp", rm.transform, p).GetComponentInChildren<Renderer>());
+                            float lc = c0 + w * (i + 0.5f) / nx, lz = z0 + d * (k + 0.5f) / nz;
+                            if (map.At((int)lc, (int)lz) != rm.id) continue;        // a room that is not a rectangle
+                            var p = P(lc, lz, WallH);
+                            if (!spec.noCeiling.Contains(rm.id)) 
+                            {
+                                var lamp = Model(StyleOf(spec, rm.id).lamp, rm.transform, p).GetComponentInChildren<Renderer>();
+                                if (spec.style != null) lamp.shadowCastingMode = ShadowCastingMode.Off;      // these hang below their own light
+                                lamps.Add(lamp);
+                            }
                             var l = New("Lamp", rm.transform, p + Vector3.down * 0.25f).AddComponent<Light>();
                             l.transform.localRotation = Quaternion.Euler(90, 0, 0);
-                            l.type = LightType.Spot; l.spotAngle = 142; l.innerSpotAngle = 60; l.range = 11; l.intensity = 26; l.color = Hex(a[2]);
+                            l.type = LightType.Spot; l.spotAngle = 142; l.innerSpotAngle = 60; l.range = 11; l.intensity = rm.dim ? 7 : spec.style != null ? 32 : 26; l.color = Hex(a[2]);
                             l.shadows = (i + k) % 2 == 0 ? LightShadows.Soft : LightShadows.None; l.shadowStrength = 0.85f;
                             lights.Add(l);
                         }
@@ -540,9 +580,9 @@ namespace Ghostline.EditorTools
                 for (int c = 0; c < W; c++)
                 {
                     char id = map.At(c, z); if (id == '.') continue;
-                    Static(Ext(id) && index == 0 ? "GroundTile" : "FloorTile", statics, P(c + 0.5f, z + 0.5f));
+                    Static(Ext(id) && spec.street ? "GroundTile" : StyleOf(spec, id).floor, statics, P(c + 0.5f, z + 0.5f));
                     if (Ext(id) || spec.noCeiling.Contains(id)) continue;
-                    Static("CeilTile", statics, P(c + 0.5f, z + 0.5f, WallH));
+                    Static(StyleOf(spec, id).ceil, statics, P(c + 0.5f, z + 0.5f, WallH));
                 }
             for (int z = 0; z < D; z++)          // merged ceiling colliders, one strip per run
                 for (int c = 0; c < W;)
@@ -578,7 +618,7 @@ namespace Ghostline.EditorTools
                 if (a == '.' && Ext(b) || b == '.' && Ext(a))
                 {
                     Solid(solids, pos + Vector3.up * 3, new Vector3(2, 6, 0.2f), yaw, Layers.Glass);
-                    if (index > 0) Static("Railing", statics, pos, yaw);
+                    if (!spec.street) Static("Railing", statics, pos, yaw);
                     return;
                 }
                 if (north) { Corner(c, z + 1, 1); Corner(c + 1, z + 1, 2); } else { Corner(c + 1, z, 4); Corner(c + 1, z + 1, 8); }
@@ -588,6 +628,7 @@ namespace Ghostline.EditorTools
                     {
                         var d = (GameObject)PrefabUtility.InstantiatePrefab(prefabs["Door"], t);
                         d.transform.localPosition = pos; d.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                        Reskin(d);
                         var dc = d.GetComponent<Door>(); dc.clearance = op.Length > 4 ? int.Parse(op[4]) : 0; dc.hackable = op[0] == "door";
                         if (op.Length > 5) foreach (int s in new[] { 0, 180 })
                             Static("Sign_" + op[5], statics, pos + Quaternion.Euler(0, yaw + s, 0) * new Vector3(0, 0, 0.24f) + Vector3.up * 3.2f, yaw + s);
@@ -601,7 +642,7 @@ namespace Ghostline.EditorTools
                     }
                     else
                     {
-                        Static("CeilTile", statics, pos + Vector3.up * 3.9f, yaw, new Vector3(1, 1.5f, 0.15f));
+                        if (!spec.noCeiling.Contains(a) || !spec.noCeiling.Contains(b)) Static("CeilTile", statics, pos + Vector3.up * 3.9f, yaw, new Vector3(1, 1.5f, 0.15f));
                         if (op[0] == "laser") Laser(t, pos, yaw);
                         if (op.Length > 5) foreach (int s in new[] { 0, 180 })
                             Static("Sign_" + op[5], statics, pos + Quaternion.Euler(0, yaw + s, 0) * new Vector3(0, 0, 0.1f) + Vector3.up * 3.4f, yaw + s);
@@ -609,7 +650,13 @@ namespace Ghostline.EditorTools
                     return;
                 }
                 bool win = outer && spec.windows.Contains(inside);
-                Static(win ? "WallWindow" : "Wall", statics, pos, yaw);
+                if (win || spec.style == null) Static(win ? "WallWindow" : "Wall", statics, pos, yaw);
+                else
+                {
+                    Static("WallCore", statics, pos, yaw);       // and on each side the panels of the room there
+                    if (a != '.') Static(StyleOf(spec, a).side, statics, pos, yaw + 180);
+                    if (b != '.') Static(StyleOf(spec, b).side, statics, pos, yaw);
+                }
                 if (win)
                 {
                     Solid(solids, pos + Vector3.up * 0.2f, new Vector3(2, 0.45f, 0.2f), yaw);
@@ -638,10 +685,23 @@ namespace Ghostline.EditorTools
                     Solid(solids, pos + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 1.2f, -1.35f), new Vector3(4, 2.4f, 0.4f), yaw);
                     continue;
                 }
+                if (a[0] is "Vanity" or "Buffet")     // a table you can put things on, and what stands at the back of it
+                {
+                    float top = a[0] == "Buffet" ? 0.93f : 0.77f;
+                    if (a[0] == "Vanity") Solid(solids, pos + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 1.4f, -0.34f), new Vector3(1.5f, 1.25f, 0.1f), yaw);
+                    center.y = top / 2; size.y = top;
+                }
                 if (a[0] == "Plant") size = new Vector3(0.6f, 1.2f, 0.6f);
                 if (a[0] == "StreetLamp") { size = new Vector3(0.3f, 4.8f, 0.3f); center = Vector3.up * 2.4f; }
                 if (a[0] is "Planter") size.z = 0.6f;
                 Solid(solids, pos + Quaternion.Euler(0, yaw, 0) * center, size, yaw);
+            }
+            foreach (var s in spec.blocks)
+            {
+                var a = s.Split(' '); var size = new Vector3(F(a[3]), F(a[5]), F(a[4]));
+                var pos = P(F(a[1]), F(a[2]), (a.Length > 6 ? F(a[6]) : 0) + size.y / 2);
+                if (a[0] is not ("None" or "Crowd")) Block(a[0], statics, pos, size);      // only there to bump into: something else shows what it is
+                if (a[^1] != "air") Solid(solids, pos, size, 0, a[0] == "Glass" ? Layers.Glass : 0);
             }
             // walk-over platforms: a deck with a ramp at each end, sized like the Blender model
             foreach (var s in spec.platforms)
@@ -666,6 +726,7 @@ namespace Ghostline.EditorTools
             {
                 var g = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[prefab], t);
                 g.transform.localPosition = P(c, z, y); g.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+                if (prefab is "SecurityCamera" or "Vending" or "Speaker" or "FuseBox") Reskin(g);
                 return g;
             }
 
@@ -696,6 +757,7 @@ namespace Ghostline.EditorTools
                 g.GetComponent<Enemy>().route = stops;
                 if (kind == "Escort") g.name = "Bodyguard";
             }
+            Wear(null);
             return map;
         }
 
@@ -720,17 +782,24 @@ namespace Ghostline.EditorTools
 
             var gmGo = new GameObject("Game");
             var gm = gmGo.AddComponent<GameManager>();
-            gmGo.AddComponent<Alarm>().data = Data<AlarmRules>("Alarm rules"); gmGo.AddComponent<HackSystem>(); gmGo.AddComponent<Sfx>();
+            gmGo.AddComponent<Alarm>().data = Data<AlarmRules>("Alarm rules"); gmGo.AddComponent<HackSystem>(); gmGo.AddComponent<Sfx>(); gmGo.AddComponent<Concert>();
             var fx = gmGo.AddComponent<Fx>(); fx.glow = mats["Glow"]; fx.sparks = Sparks(gmGo.transform, default, 0, Hex("#9fe8ff"));
 
-            gm.floors = new FloorMap[3]; gm.spawns = new Transform[3];
-            for (int i = 0; i < 3; i++)
+            int floors = TowerData.Floors.Length;
+            gm.floors = new FloorMap[floors]; gm.spawns = new Transform[floors]; gm.targets = new Target[Missions.All.Length];
+            for (int i = 0; i < floors; i++)
             {
                 gm.floors[i] = BuildFloor(i, world);
                 var s = TowerData.Floors[i].spawn;
-                gm.spawns[i] = New("Spawn " + (i + 1), world, P(s.x, s.y, i * FloorGap + 0.05f), s.z).transform;
+                gm.spawns[i] = New("Spawn " + (i + 1), world, P(s.x, s.y, TowerData.Floors[i].height + 0.05f), s.z).transform;
             }
-            Specials(gm);
+            gm.difficulties = new[]
+            {
+                Data<Difficulty>("Difficulty easy", d => { d.label = "Easy"; d.summary = "More health, slower guards, short searches"; d.health = 100 / 60f; d.notice = 0.7f; d.search = 10 / 15f; }),
+                Data<Difficulty>("Difficulty normal", d => { d.label = "Normal"; d.summary = "The way it is meant to be played"; }),
+                Data<Difficulty>("Difficulty hard", d => { d.label = "Hard"; d.summary = "Less health, sharper guards, long searches"; d.health = 40 / 60f; d.notice = 1.35f; d.search = 22 / 15f; }),
+            };
+            MordaneSpecials(gm); EncoreSpecials(gm); DressBackstage(gm.floors[3]); DressArena(gm);
 
             var player = (GameObject)PrefabUtility.InstantiatePrefab(prefabs["Player"]);
             player.transform.position = gm.spawns[0].position;
@@ -744,7 +813,7 @@ namespace Ghostline.EditorTools
             gm.titleView = New("Title view", world, new Vector3(5.5f, 1.5f, -0.6f)).transform;
             gm.titleView.localRotation = Quaternion.Euler(-17, 38, 0);
 
-            City(world);
+            City(world, gm);
             Atmosphere(world);
             Interface();
             FlushStatics();
@@ -760,7 +829,7 @@ namespace Ghostline.EditorTools
             AssetDatabase.DeleteAsset(Gen + "NavMesh.asset");
             AssetDatabase.CreateAsset(nav.navMeshData, Gen + "NavMesh.asset");
 
-            for (int i = 1; i < 3; i++) gm.floors[i].gameObject.SetActive(false);
+            for (int i = 1; i < floors; i++) gm.floors[i].gameObject.SetActive(false);
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
@@ -803,35 +872,53 @@ namespace Ghostline.EditorTools
             return pc;
         }
 
-        /// The one-of-a-kind objects: terminals, lifts, the CEO, his accidents, the way out.
-        static void Specials(GameManager gm)
+        static GameObject PutOn(FloorMap floor, string prefab, float c, float z, float yaw)
         {
-            GameObject Put(string prefab, int floor, float c, float z, float yaw)
-            {
-                var g = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[prefab], gm.floors[floor].transform);
-                g.transform.localPosition = P(c, z); g.transform.localRotation = Quaternion.Euler(0, yaw, 0);
-                return g;
-            }
-            void Term(int floor, float c, float z, float yaw, Terminal.Effect e, string label, int rings)
-            {
-                var t = Put("Terminal", floor, c, z, yaw).GetComponent<Terminal>();
-                t.effect = e; t.label = label; t.difficulty = rings;
-            }
-            void Lift(int floor, float c, float z, float yaw, int clearance, int to)
-            {
-                var g = Put("Elevator", floor, c, z, yaw); var l = g.GetComponent<Elevator>();
-                if (to < 0) Object.DestroyImmediate(l); else { l.clearance = clearance; l.toFloor = to; }
-            }
-            Term(0, 9.5f, 15.6f, 180, Terminal.Effect.Clearance1, "the security mainframe", 2);
-            Term(1, 12.6f, 0.45f, 0, Terminal.Effect.Lasers, "the laser grid", 2);
-            Term(1, 21, 15.6f, 180, Terminal.Effect.Clearance2, "the server core", 3);
-            Term(2, 16.6f, 0.45f, 0, Terminal.Effect.Interlocks, "the safety interlocks", 3);
-            Lift(0, 15.5f, 15.75f, 180, 1, 1);
-            Lift(1, 2.5f, 15.75f, 180, 0, -1);
-            Lift(1, 23.5f, 0.25f, 0, 2, 2);
-            Lift(2, 2.5f, 0.25f, 0, 0, -1);
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(prefabs[prefab], floor.transform);
+            g.transform.localPosition = P(c, z); g.transform.localRotation = Quaternion.Euler(0, yaw, 0);
+            return g;
+        }
+        static void Term(FloorMap floor, float c, float z, float yaw, Terminal.Effect e, string label, int rings)
+        {
+            var t = PutOn(floor, "Terminal", c, z, yaw).GetComponent<Terminal>();
+            t.effect = e; t.label = label; t.difficulty = rings;
+        }
+        /// A lift to another floor, or with -1 the doors the player just came out of.
+        static void Lift(FloorMap floor, float c, float z, float yaw, int clearance, int to)
+        {
+            var g = PutOn(floor, "Elevator", c, z, yaw); var l = g.GetComponent<Elevator>();
+            if (to < 0) Object.DestroyImmediate(l); else { l.clearance = clearance; l.toFloor = to; }
+        }
+        static KillDevice Accident(GameObject g, string cue, string label, string action, string death, ParticleSystem sparks, Transform drop = null)
+        {
+            var k = g.AddComponent<KillDevice>();
+            k.cue = cue; k.label = label; k.action = action; k.death = death; k.sparks = sparks; k.drop = drop;
+            return k;
+        }
+        static void WayOut(Transform floor, float c, float z)
+        {
+            var pad = New("Extraction", floor, P(c, z));
+            Model("LandingPad", pad.transform).transform.localScale = new Vector3(0.88f, 1, 0.88f);
+            Model("VTOL", pad.transform, new Vector3(0, 0.12f, 0), 250);
+            Solid(pad.transform, new Vector3(0, 1.1f, 0), new Vector3(1.9f, 2.2f, 5.2f), 250);
+            pad.AddComponent<Extraction>();
+            Glimmer(pad.transform, new Vector3(0, 2.6f, 2.6f), Hex("#43ff9a"), 6, 9); Glimmer(pad.transform, new Vector3(-3, 1, -2), Hex("#22e6ff"), 6, 8);
+        }
+        static void GiveBodyguard(Transform floor, Target who) { foreach (var e in floor.GetComponentsInChildren<Enemy>()) if (e.name == "Bodyguard") e.escort = who; }
 
-            var top = gm.floors[2].transform; float y = top.position.y;
+        /// The one-of-a-kind objects of the first mission: terminals, lifts, Mordane, his accidents, the way out.
+        static void MordaneSpecials(GameManager gm)
+        {
+            Term(gm.floors[0], 9.5f, 15.6f, 180, Terminal.Effect.Clearance1, "the security mainframe", 2);
+            Term(gm.floors[1], 12.6f, 0.45f, 0, Terminal.Effect.Lasers, "the laser grid", 2);
+            Term(gm.floors[1], 21, 15.6f, 180, Terminal.Effect.Clearance2, "the server core", 3);
+            Term(gm.floors[2], 16.6f, 0.45f, 0, Terminal.Effect.Interlocks, "the safety interlocks", 3);
+            Lift(gm.floors[0], 15.5f, 15.75f, 180, 1, 1);
+            Lift(gm.floors[1], 2.5f, 15.75f, 180, 0, -1);
+            Lift(gm.floors[1], 23.5f, 0.25f, 0, 2, 2);
+            Lift(gm.floors[2], 2.5f, 0.25f, 0, 0, -1);
+
+            var top = gm.floors[2].transform;
             Vector3 At(float c, float z) => top.position + P(c, z);
 
             // Monument hangs on a winch in the skylit hall
@@ -840,45 +927,92 @@ namespace Ghostline.EditorTools
             Model("Winch", mon.transform, Vector3.up * 6.0f);
             foreach (int s in new[] { -1, 1 }) Model("Post", mon.transform, new Vector3(0, 6.15f, s * 6)).transform.localRotation = Quaternion.Euler(s * -90, 0, 0);
             foreach (float x in new[] { -0.35f, 0.35f }) { var cab = Model("LaserEmitter", drop, new Vector3(x, 2.6f, 0)); cab.transform.localScale = new Vector3(0.18f, 0.45f, 0.14f); }
-            var kd = mon.AddComponent<KillDevice>(); kd.kind = KillDevice.Kind.Monument; kd.drop = drop; kd.sparks = Sparks(mon.transform, Vector3.up * 0.4f, 120, Hex("#ffc36a"));
+            Accident(mon, "monument", "Monument winch", "Release magnet", "Crushed by his own monument", Sparks(mon.transform, Vector3.up * 0.4f, 120, Hex("#ffc36a")), drop).anchorHeight = 1.2f;
             Glimmer(mon.transform, new Vector3(0, 2.1f, 0), Hex("#ffd08a"), 9, 8);
 
             // Immersion chair
             var ch = New("Immersion chair", top, P(22, 9.4f), 180);
             Model("NeuroChair", ch.transform);
             Solid(ch.transform, new Vector3(0, 0.6f, -0.35f), new Vector3(1, 1.2f, 1.1f), 0);
-            kd = ch.AddComponent<KillDevice>(); kd.kind = KillDevice.Kind.Chair; kd.sparks = Sparks(ch.transform, Vector3.up * 1.4f, 140, Hex("#ff7ad0"));
+            Accident(ch, "chair", "Immersion chair", "Overvolt", "Faulty immersion chair", Sparks(ch.transform, Vector3.up * 1.4f, 140, Hex("#ff7ad0"))).reach = 0.6f;
             Glimmer(ch.transform, new Vector3(0, 2, 0.6f), Hex("#ff2a9d"), 6, 7);
 
             // Silas Mordane
-            var ceo = Put("CEO", 2, 3.6f, 10.2f, 180).GetComponent<Ceo>();
-            ceo.panicRoom = At(23.5f, 1.8f);
-            ceo.stops = new[]
+            var him = PutOn(gm.floors[2], "CEO", 3.6f, 10.2f, 180).GetComponent<Target>();
+            him.panicRoom = At(23.5f, 1.8f);
+            him.stops = new[]
             {
-                new Ceo.Stop { label = "Working at his desk", pos = At(3.6f, 9.85f), yaw = 180, time = 18, pose = HumanRig.Pose.Type, escort = At(5.8f, 8.4f), escortYaw = 180 },
-                new Ceo.Stop { label = "Admiring his monument", pos = At(13, 8.75f), yaw = 0, time = 16, pose = HumanRig.Pose.Admire, escort = At(11.2f, 7.3f), escortYaw = 200 },
-                new Ceo.Stop { label = "In the immersion chair", pos = At(22, 8.3f), yaw = 180, time = 24, pose = HumanRig.Pose.Sit, seated = true, seat = At(22, 9.36f), escort = At(16.9f, 9.4f), escortYaw = 270 },
-                new Ceo.Stop { label = "Drinking at the bar", pos = At(8.0f, 1.62f), yaw = 180, time = 14, pose = HumanRig.Pose.Normal, escort = At(10.6f, 2.6f), escortYaw = 0 },
+                new Target.Stop { label = "Working at his desk", bark = "desk", pos = At(3.6f, 9.85f), yaw = 180, time = 18, pose = HumanRig.Pose.Type, escort = At(5.8f, 8.4f), escortYaw = 180 },
+                new Target.Stop { label = "Admiring his monument", bark = "monument", pos = At(13, 8.75f), yaw = 0, time = 16, pose = HumanRig.Pose.Admire, escort = At(11.2f, 7.3f), escortYaw = 200 },
+                new Target.Stop { label = "In the immersion chair", bark = "chair", pos = At(22, 8.3f), yaw = 180, time = 24, pose = HumanRig.Pose.Sit, seated = true, seat = At(22, 9.36f), escort = At(16.9f, 9.4f), escortYaw = 270 },
+                new Target.Stop { label = "Drinking at the bar", bark = "bar", pos = At(8.0f, 1.62f), yaw = 180, time = 14, pose = HumanRig.Pose.Normal, escort = At(10.6f, 2.6f), escortYaw = 0 },
             };
-            gm.ceo = ceo;
-            foreach (var e in top.GetComponentsInChildren<Enemy>()) if (e.name == "Bodyguard") e.escort = ceo;
-
-            // Extraction
-            var pad = New("Extraction", top, P(21.8f, 14));
-            Model("LandingPad", pad.transform).transform.localScale = new Vector3(0.88f, 1, 0.88f);
-            Model("VTOL", pad.transform, new Vector3(0, 0.12f, 0), 250);
-            Solid(pad.transform, new Vector3(0, 1.1f, 0), new Vector3(1.9f, 2.2f, 5.2f), 250);
-            pad.AddComponent<Extraction>();
-            Glimmer(pad.transform, new Vector3(0, 2.6f, 2.6f), Hex("#43ff9a"), 6, 9); Glimmer(pad.transform, new Vector3(-3, 1, -2), Hex("#22e6ff"), 6, 8);
+            gm.targets[0] = him;
+            GiveBodyguard(top, him);
+            WayOut(top, 21.8f, 14);
         }
 
-        static void City(Transform world)
+        /// The same for the second mission: Mirelle, her lights and her hologram machine.
+        static void EncoreSpecials(GameManager gm)
+        {
+            FloorMap below = gm.floors[3], arena = gm.floors[4]; var top = arena.transform;
+            Vector3 At(float c, float z, float y = 0) => top.position + P(c, z, y);
+            const float Stage = 0.6f;       // how high the stage is, see the blocks in TowerData
+
+            Term(below, 9.5f, 15.6f, 180, Terminal.Effect.Clearance1, "the pass printer", 2);
+            Term(arena, 10.5f, 0.45f, 0, Terminal.Effect.Booth, "the show controls", 3);
+            Lift(below, 15.5f, 15.75f, 180, 1, 4);
+            Lift(arena, 2.5f, 0.25f, 0, 0, -1);
+
+            // The lighting rig hangs over the spot where she sings
+            var rig = New("Lighting rig", top, P(13, 10.05f, Stage));
+            var drop = New("Drop", rig.transform, Vector3.up * 4.6f).transform;
+            for (int i = 0; i < 3; i++) Model("TrussBeam", drop, new Vector3(i * 2 - 2, 0.6f, 0));
+            for (int i = 0; i < 5; i++)
+            {
+                LooseBlock("Soot", drop, new Vector3(i * 1.15f - 2.3f, 0.2f, 0), new Vector3(0.42f, 0.4f, 0.42f));
+                LooseBlock(i % 2 == 0 ? "NPink" : "NWarm", drop, new Vector3(i * 1.15f - 2.3f, -0.01f, 0), new Vector3(0.34f, 0.03f, 0.34f));
+            }
+            foreach (float x in new[] { -1.6f, 1.6f }) LooseBlock("Soot", drop, new Vector3(x, 1.75f, 0), new Vector3(0.04f, 2.1f, 0.04f));
+            var lights = Accident(rig, "encore_lights", "Lighting rig", "Release magnet", "Crushed by her own lights", Sparks(rig.transform, Vector3.up * 0.4f, 160, Hex("#ff7ad0")), drop);
+            lights.reach = 2.2f; lights.anchorHeight = 0.2f;
+            foreach (var (x, c) in new[] { (-5f, "#9a5cff"), (0f, "#ffe0cf"), (5f, "#ff4fa5") }) Glimmer(rig.transform, new Vector3(x, 4.2f, -1.2f), Hex(c), 5, 8);
+
+            // The hologram machine: a lit plate between two emitters
+            var holo = New("Hologram machine", top, P(11.2f, 14));
+            LooseBlock("Soot", holo.transform, Vector3.up * 0.02f, new Vector3(2.2f, 0.04f, 1.6f));
+            LooseBlock("NCyan", holo.transform, Vector3.up * 0.045f, new Vector3(1.3f, 0.01f, 1.2f));
+            foreach (int s in new[] { -1, 1 }) Model("LaserEmitter", holo.transform, new Vector3(s * 0.95f, 0, 0), s * 90);
+            Accident(holo, "encore_holo", "Hologram machine", "Overload", "Fried by her own hologram", Sparks(holo.transform, Vector3.up * 1.2f, 160, Hex("#7af0ff"))).reach = 0.9f;
+            Glimmer(holo.transform, new Vector3(0, 2.2f, 0), Hex("#22e6ff"), 9, 7);
+
+            var her = PutOn(arena, "Mirelle", 13, 9.9f, 180).GetComponent<Target>();
+            her.transform.localPosition = P(13, 9.9f, Stage);
+            her.panicRoom = At(1.4f, 14.4f);
+            her.stops = new[]
+            {
+                new Target.Stop { label = "Singing on the main stage", bark = "sing", chatter = 9, pos = At(13, 9.9f, Stage), yaw = 180, time = 26, pose = HumanRig.Pose.Normal, escort = At(16.2f, 10.4f, Stage), escortYaw = 200 },
+                new Target.Stop { label = "Standing in her hologram machine", bark = "holo", chatter = 8, pos = At(11.2f, 14), yaw = 180, time = 18, pose = HumanRig.Pose.Normal, escort = At(13.8f, 14.4f), escortYaw = 250 },
+                new Target.Stop { label = "Getting ready in her suite", bark = "suite", chatter = 7, pos = At(2.4f, 14.75f), yaw = 0, time = 16, pose = HumanRig.Pose.Normal, escort = At(5.4f, 13.2f), escortYaw = 180 },
+            };
+            gm.targets[1] = her;
+            GiveBodyguard(top, her);
+            WayOut(top, 20.6f, 14);
+
+            foreach (var (x, z, c) in new[] { (4f, 6.5f, "#7a5cff"), (9f, 8.6f, "#ff4fa5"), (17f, 8.6f, "#ff9a6a"), (22f, 6.5f, "#ff4fa5") }) Glimmer(top, P(x, z, 3.4f), Hex(c), 9, 10);
+        }
+
+        static void City(Transform world, GameManager gm)
         {
             var root = New("City", world).transform;
             Static("GroundTile", root, new Vector3(26, -0.12f, 16), 0, new Vector3(260, 1, 260));
-            // tower skin between playable floors
-            Static("FacadeA", root, new Vector3(26, 4.35f, 20), 0);
-            Static("FacadeB", root, new Vector3(26, FloorGap + 4.35f, 16), 0);
+            // the building itself, above and below the playable floors. Only the one the player is in is there
+            var tower = New("Mordane Tower", world).transform; var arena = New("Halo Arena", world).transform;
+            gm.skylines = new[] { tower.gameObject, arena.gameObject };
+            Static("FacadeA", tower, new Vector3(26, 4.35f, 20), 0);
+            Static("FacadeB", tower, new Vector3(26, 64.35f, 16), 0);
+            Static("FacadeA", arena, new Vector3(26, -21, 16), 0);
+            Static("FacadeB", arena, new Vector3(26, 34.4f, 16), 0);
             var rnd = new System.Random(42);
             float R(float a, float b) => a + (float)rnd.NextDouble() * (b - a);
             string[] kinds = { "CityA", "CityB", "CityC", "CityD" };
@@ -938,9 +1072,9 @@ namespace Ghostline.EditorTools
                 var r = g.GetComponent<ParticleSystemRenderer>(); r.sharedMaterial = mats["Glow"]; r.renderMode = ParticleSystemRenderMode.Stretch; r.velocityScale = 0.035f; r.lengthScale = 2;
             }
 
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < gm.floors.Length; i++)
             {
-                var rp = New("Reflection probe", gm.floors[i].transform, new Vector3(26, 2.2f, i == 0 ? 20 : i == 1 ? 15 : 10)).AddComponent<ReflectionProbe>();
+                var rp = New("Reflection probe", gm.floors[i].transform, new Vector3(26, 2.2f, new[] { 20f, 15, 10, 14, 15 }[i])).AddComponent<ReflectionProbe>();
                 rp.mode = ReflectionProbeMode.Realtime; rp.refreshMode = ReflectionProbeRefreshMode.OnAwake; rp.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces;
                 rp.size = new Vector3(60, 12, 40); rp.resolution = 256; rp.intensity = 0.7f; rp.nearClipPlane = 0.2f; rp.farClipPlane = 160;
             }

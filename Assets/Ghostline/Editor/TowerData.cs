@@ -17,6 +17,13 @@ namespace Ghostline.EditorTools
         public string[] noise;      // "model col row yaw"
         public string[] platforms;  // "col row yaw": a deck with two ramps, to walk over
         public string[] cans;       // "col row": something to throw, standing on whatever is there
+        public string[] blocks = new string[0];     // "material col row width depth height [bottom] [air]" in metres: plain boxes. air = walk through it
+        public float height;        // of the whole floor, so floors never overlap
+        public string style;        // "A:Dock K:Crew": which panels, floor and lamps each room gets, see ArenaBuilder. Empty = Mordane Tower
+        public string skin;         // "Wall:Plaster": shared models wear other colours on this floor
+        public string ambient = "#2c3560 #2a2346 #14121f";      // light from above, the sides and below
+        public bool street;         // the open part is at ground level, so no railing
+        public string dim = "";     // rooms that are always dark
         public Vector3 spawn;       // col, row, yaw
     }
 
@@ -26,7 +33,7 @@ namespace Ghostline.EditorTools
         {
             new FloorSpec
             {
-                title = "Floor 1: lobby",
+                title = "Floor 1: lobby", height = 0, street = true,
                 rows =
 @"WWWWWWSSSSSSSEEEEEOOOOOOOO
 WWWWWWSSSSSSSEEEEEOOOOOOOO
@@ -90,7 +97,7 @@ AAAAAAAAAAAAAAAAAAAAAAAAAA",
             },
             new FloorSpec
             {
-                title = "Floor 2: robotics",
+                title = "Floor 2: robotics", height = 60,
                 rows =
 @"EEEEERRRRRRRRRRRRKKKKKKKKK
 EEEEERRRRRRRRRRRRKKKKKKKKK
@@ -151,7 +158,7 @@ GGGGGGGGGMMMMMMMMQQQQXXXXX",
             },
             new FloorSpec
             {
-                title = "Floor 3: penthouse",
+                title = "Floor 3: penthouse", height = 120,
                 rows =
 @"TTTTTTTTTTTTTTTTTTTTTTTTTT
 TTTTTTTTTTTTTTTTTTTTTTTTTT
@@ -202,6 +209,146 @@ EEEEEBBBBBBBBSSSSSSSNNNNNN",
                 noise = new[] { "Speaker 11 7 0", "Vending 5.5 0.6 90", "Speaker 18.5 6.5 0", "Speaker 6.2 15.4 180" },
                 platforms = new[] { "18 14 90" },
                 cans = new[] { "1.6 1.2", "7.2 3.2", "14.8 2.6", "9.6 5.6", "19 11.2" },
+                spawn = new Vector3(2.5f, 1.5f, 0)
+            },
+
+            // ------------------------------------------------------------ Encore: Halo Arena
+            new FloorSpec
+            {
+                title = "Floor 1: backstage", height = -60,
+                style = "A:Dock L:Dock T:Dock K:Crew X:Crew C:Cafe H:Sound S:Guard D:Lounge",
+                skin = "Wall:Plaster Panel:Plum Dark:Soot Metal:Steel Light:Cream Floor:Plank Fabric:Velvet Cloth:Velvet NCyan:NWarm",
+                ambient = "#6f625f #77625a #4a3833",
+                rows =
+@"TTTTTTSSSSSSSXXXXXDDDDDDDD
+TTTTTTSSSSSSSXXXXXDDDDDDDD
+TTTTTTSSSSSSSXXXXXDDDDDDDD
+TTTTTTSSSSSSSXXXXXDDDDDDDD
+KKKKKKKKKKKKKKKKKKKKKKKKKK
+KKKKKKKKKKKKKKKKKKKKKKKKKK
+LLLLLLLLLCCCCCCKKHHHHHHHHH
+LLLLLLLLLCCCCCCKKHHHHHHHHH
+LLLLLLLLLCCCCCCKKHHHHHHHHH
+LLLLLLLLLCCCCCCKKHHHHHHHHH
+LLLLLLLLLCCCCCCKKHHHHHHHHH
+LLLLLLLLLCCCCCCKKHHHHHHHHH
+AAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAA",
+                exterior = "", windows = "",
+                rooms = new[] { "A|Artist entrance|#ffd0a0", "L|Loading bay|#ffb469", "C|Catering|#ffe2b8", "K|Crew corridor|#ffcf9a", "H|Rehearsal hall|#ff9fc8", "T|Storage|#ffa64d", "S|Security office|#d5ece4", "X|Stage lift|#ffd08a", "D|Dressing rooms|#ffc4d4" },
+                doors = new[]
+                {
+                    "door 4 3 N 1 Loading", "door 11 3 N 0 Catering", "door 15 3 N 1", "door 21 3 N 0 Rehearsal", "open 8 6 E", "open 14 6 E", "door 16 7 E 0 Rehearsal", "door 3 9 N 0 Loading", "open 11 9 N", "open 22 9 N",
+                    "door 3 11 N 0 Storage", "door 9 11 N 1 Security", "vault 15 11 N 1 StageLift", "door 21 11 N 0 Stars", "vent 5 13 E"
+                },
+                props = new[]
+                {
+                    // artist entrance
+                    "Car 18.6 0.9 90", "TourBus 8.5 0.85 -90", "FlightCase 13.2 3.4 0", "CaseStack 13.9 3.3 11", "CaseStack 1.2 2.6 0", "CaseStack 23.8 3.4 4", "FlightCase 24.5 3.4 0", "CaseLong 18.4 3.3 0", "FlightCase 14.3 0.8 -8", "CaseLong 5.6 2.4 90",
+                    // loading bay
+                    "FlightCase 1.2 8.8 0", "CaseStack 1.9 8.8 12", "Crate 1.2 6.2 5", "CaseStack 6.8 8.4 0", "Crate 6.9 5.0 9", "FlightCase 2.2 4.6 -12", "FlightCase 7.0 6.0 0", "Crate 6.2 8.4 6", "Lorry 0.3 5.5 90",
+                    // catering
+                    "Buffet 11 5.6 0", "Buffet 13.2 5.6 0", "Buffet 11 8 0", "Sofa 14.2 8.2 -90", "Plant 9.6 4.5 0", "Planter 9.7 8.4 90",
+                    // crew corridor
+                    "CaseLong 6.6 11.6 0", "FlightCase 12.6 10.4 0", "CaseStack 13.2 10.4 8", "CaseLong 18.4 11.6 0", "CaseStack 0.7 10.4 0", "FlightCase 25.3 11.4 0", "AmpRack 16.5 5.2 -90",
+                    // rehearsal hall
+                    "TrussMast 19.4 7.2 0", "TrussMast 24 7.2 0", "Sofa 25.2 5.4 -90", "Amp 18.0 4.4 0", "Amp 18.6 4.4 0", "Guitars 25.2 9.6 180", "Keys 20.4 9.5 180", "Drums 25.2 7.9 -90",
+                    // storage
+                    "FlightCase 0.7 15.2 4", "Crate 1.5 15.3 -9", "CaseStack 4.6 12.6 0", "Crate 0.7 12.8 0", "AmpRack 3.4 15.6 180", "AmpRack 2.9 15.6 180", "FlightCase 4.8 15.2 0",
+                    // security office
+                    "Desk 7.5 13.8 0", "Chair 7.5 13.3 0", "Desk 11.4 14.4 -90", "ServerRack 6.6 15.6 180", "ServerRack 12.4 15.6 180", "Planter 9.8 13.3 0",
+                    // stage lift
+                    "FlightCase 13.6 12.6 0", "Plant 17.5 15.5 0", "Plant 13.5 15.5 0",
+                    // dressing rooms
+                    "Vanity 19.5 15.4 180", "Chair 19.5 14.8 180", "Vanity 22.5 15.4 180", "Chair 22.5 14.8 180", "Sofa 25.3 13.6 -90", "Blooms 20.8 13.4 90", "Plant 18.5 12.5 0", "FlightCase 24.6 15.2 0", "CostumeRail 24 12.6 0", "CostumeRail 19.7 12.6 0"
+                },
+                colliderless = new string[0],
+                cams = new[] { "9.5 3.85 180 40", "25.8 11.8 -120 25", "17.2 9.8 135 34", "6.2 15.8 135 30" },
+                enemies = new[]
+                {
+                    "Guard | 15.6 2.2 90 5 | 7 2.7 90 4",
+                    "Guard | 18.6 8.6 90 4 | 22.6 5.2 180 5 | 19 5.2 0 4",
+                    "Merc | 2 10.9 90 5 | 24 10.9 270 5",
+                    "Borg | 11 12.8 270 6 | 8.5 14.8 180 5 | 12.2 7 180 13"
+                },
+                fuses = new[] { "0.12 7 90 LC", "25.88 12.6 -90 DKH", "5.88 14.8 -90 TS" },
+                noise = new[] { "Vending 9.5 9.6 180", "Speaker 23.2 9.5 180", "Speaker 18.4 12.4 0", "Vending 8.4 11.6 180" },
+                platforms = new[] { "3.9 6.9 0", "21.8 7.4 90" },
+                cans = new[] { "22.4 2.2", "11 5.6", "7.5 13.8", "19.5 15.4", "13.2 3.4" },
+                spawn = new Vector3(24.4f, 1.6f, 270)
+            },
+            new FloorSpec
+            {
+                title = "Floor 2: the arena", height = 90,
+                style = "M:Lounge H:Sound R:Roof L:Arena S:Arena W:Arena C:Arena E:Arena B:Sound N:Bar",
+                skin = "Wall:Plum Panel:Plum Dark:Soot Metal:Rosegold Light:Pearl Floor:Soot Fabric:Velvet Cloth:Velvet Wood:Walnut NCyan:NPink",
+                ambient = "#4a3a6a #54365f #2a1c30",
+                rows =
+@"MMMMMMMHHHHHHHHHRRRRRRRRRR
+MMMMMMMHHHHHHHHHRRRRRRRRRR
+MMMMMMMHHHHHHHHHRRRRRRRRRR
+MMMMMMMHHHHHHHHHRRRRRRRRRR
+LLLLLSSSSSSSSSSSSSSSSWWWWW
+LLLLLSSSSSSSSSSSSSSSSWWWWW
+LLLLLSSSSSSSSSSSSSSSSWWWWW
+CCCCCCCCCCCCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCCCCCCCCCCCC
+EEEEEEBBBBBBBBBNNNNNNNNNNN
+EEEEEEBBBBBBBBBNNNNNNNNNNN
+EEEEEEBBBBBBBBBNNNNNNNNNNN
+EEEEEEBBBBBBBBBNNNNNNNNNNN",
+                exterior = "R", windows = "MCNBLWH", noCeiling = "CS", dim = "C",
+                rooms = new[] { "M|Mirelle's suite|#ffc4dc", "H|Hologram room|#8fe4ff", "R|Rooftop|#7a5cff", "L|Left wing|#ffa0d8", "S|Main stage|#ff6fd0", "W|Right wing|#ffa0d8", "C|The crowd|#8a4dff", "E|Stage lift|#ffd08a", "B|Control booth|#ffc890", "N|Bar|#ffbf80" },
+                doors = new[]
+                {
+                    "open 2 3 N", "open 3 3 N", "vent 5 1 E", "door 8 3 N 2 Booth", "door 14 1 E 2", "open 19 3 N", "open 20 3 N",
+                    "door 2 8 N 2", "door 23 8 N 2", "vent 25 8 N", "open 4 9 E", "open 4 10 E", "open 4 11 E", "open 20 9 E", "open 20 10 E", "open 20 11 E",
+                    "open 5 8 N", "open 6 8 N", "open 7 8 N", "open 8 8 N", "open 9 8 N", "open 10 8 N", "open 11 8 N", "open 12 8 N", "open 13 8 N", "open 14 8 N", "open 15 8 N", "open 16 8 N", "open 17 8 N", "open 18 8 N", "open 19 8 N", "open 20 8 N",
+                    "door 2 11 N 0 Suite", "door 10 11 N 0 HoloRoom", "door 6 13 E 0", "door 15 13 E 0", "door 23 11 N 0"
+                },
+                blocks = new[]
+                {
+                    // people, standing in groups with room to slip between them. ArenaBuilder fills the boxes
+                    "Crowd 2.75 5.05 5.4 1.3 1.7", "Crowd 6.65 5.05 5.4 1.3 1.7", "Crowd 10.55 5.05 5.4 1.3 1.7", "Crowd 14.45 5.05 5.4 1.3 1.7", "Crowd 18.35 5.05 5.4 1.3 1.7", "Crowd 22.25 5.05 5.4 1.3 1.7",
+                    "Crowd 4.70 6.425 5.4 1.3 1.7", "Crowd 8.60 6.425 5.4 1.3 1.7", "Crowd 12.50 6.425 5.4 1.3 1.7", "Crowd 16.40 6.425 5.4 1.3 1.7", "Crowd 20.30 6.425 5.4 1.3 1.7", "Crowd 24.20 6.425 5.4 1.3 1.7",
+                    "Crowd 2.75 7.8 5.4 1.3 1.7", "Crowd 6.65 7.8 5.4 1.3 1.7", "Crowd 10.55 7.8 5.4 1.3 1.7", "Crowd 14.45 7.8 5.4 1.3 1.7", "Crowd 18.35 7.8 5.4 1.3 1.7", "Crowd 22.25 7.8 5.4 1.3 1.7",
+                    // the stage, the screen behind it, the glass in front of it
+                    "Soot 13 10.05 21 3.8 0.6", "Soot 13 11.05 21 0.2 4.4", "None 10.6 10.48 2.1 1.7 1.1 0.6", "None 14.9 10.62 1.5 0.5 1.2 0.6", "None 9.4 10.72 1 0.5 1.4 0.6",
+                    "Glass 13 9 31.6 0.06 1.5", "Rosegold 13 9 31.6 0.08 0.05 1.5 air",
+                    // the frame the lights hang from
+                    "None 7.9 10.9 0.3 0.3 7.4", "None 18.1 10.9 0.3 0.3 7.4",
+                    // the desk in the control booth
+                    "None 10.5 3.2 5 0.7 0.95"
+                },
+                props = new[]
+                {
+                    "Bouquet 0.5 3.5 0", "Bouquet 5.4 3.5 0", "Sofa 0.6 1.6 90",
+                    "AmpRack 6.5 3.4 -90", "AmpRack 6.5 2.9 -90", "Chair 9.6 2.7 0", "Chair 11.4 2.7 0", "FlightCase 14.2 3.3 0", "ServerRack 13.6 0.4 0", "CaseStack 6.8 0.7 0",
+                    "Bar 20.5 0.86 0", "Sofa 17 3.4 180", "Sofa 25.3 2 -90", "Blooms 23.4 2.6 90", "Blooms 16.2 1.9 90", "Bouquet 25.4 3.5 0",
+                    "FlightCase 0.7 9.6 0", "CaseStack 0.8 11.3 9", "FlightCase 4.2 9.5 0", "CaseStack 25.2 11.3 0", "FlightCase 21.8 11.4 0", "FlightCase 22 9.5 -8",
+                    "Sofa 0.7 13.2 90", "Vanity 2.4 15.4 180", "Bouquet 0.5 15.5 0", "Bouquet 6.5 15.5 0", "Blooms 4.6 14.4 90", "Bouquet 6.5 12.5 0", "CostumeRail 5.2 15.5 0",
+                    "HoloTable 9 14.4 0", "AmpRack 7.6 15.6 180", "AmpRack 8.1 15.6 180", "ServerRack 14.4 15.6 180", "ServerRack 14.9 15.6 180", "CaseLong 13 13.4 90", "FlightCase 7.8 12.6 0"
+                },
+                colliderless = new[] { "MixDesk 10.5 3.2 180 0" },
+                cams = new[] { "0.2 4.2 60 30", "25.8 8.8 -120 30", "15.8 15.8 -135 35", "14.8 3.8 -75 20" },
+                enemies = new[]
+                {
+                    "Escort | 15.6 10.4 200 1",
+                    "Guard | 3 8.55 90 3 | 23 8.55 270 3",
+                    "Merc | 24.4 4.36 270 4 | 12 4.36 180 3 | 4.4 4.36 90 4",
+                    "Drone | 2.2 5.74 90 2 | 13 7.11 90 1 | 24.6 7.11 270 2",
+                    "Android | 12.5 2 270 6 | 8 1.4 90 7",
+                    "Guard | 24.6 10.6 270 6 | 21.6 9.8 180 4"
+                },
+                fuses = new[] { "0.12 10.4 90 LM", "25.88 10.2 -90 WS", "25.88 1 -90 NB" },
+                noise = new[] { "Speaker 6.2 11.5 180", "Speaker 19.8 11.5 180", "Vending 15.6 3.4 180", "Vending 5.5 0.6 0", "Speaker 14.2 12.5 0" },
+                platforms = new[] { "7.15 10.05 90", "18.85 10.05 90" },
+                cans = new[] { "1.6 1.4", "17.6 2.4", "4.2 9.5", "2.4 15.4", "21.8 11.4", "24.4 5.6" },
                 spawn = new Vector3(2.5f, 1.5f, 0)
             }
         };
