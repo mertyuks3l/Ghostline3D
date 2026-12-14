@@ -58,7 +58,7 @@ namespace Ghostline
             if (InPlace) GameManager.I.ceo.Die("Crushed by his own monument");
             Enemy.Noise(transform.position, 20, true);
             Vector3 pd = GameManager.I.player.transform.position - transform.position; pd.y = 0;
-            if (pd.magnitude < 1.4f) GameManager.I.player.Hurt(200, transform.position);
+            if (pd.magnitude < 1.4f) GameManager.I.player.Health.Hurt(200, transform.position);
         }
     }
 }
