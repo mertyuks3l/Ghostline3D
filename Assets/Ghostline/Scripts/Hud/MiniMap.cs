@@ -25,7 +25,7 @@ namespace Ghostline
         {
             gm = g; goal = at;
             float hearing = 0;
-            foreach (var e in Enemy.Active) hearing = Mathf.Max(hearing, e.hearing);
+            foreach (var e in Enemy.Active) hearing = Mathf.Max(hearing, e.Stats.hearing);
             steps = Mathf.MoveTowards(steps, g.player.NoiseRadius * hearing, Time.deltaTime * 40);
             MarkDirtyRepaint(); rings.MarkDirtyRepaint();
         }

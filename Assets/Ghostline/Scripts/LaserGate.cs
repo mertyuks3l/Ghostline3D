@@ -18,7 +18,7 @@ namespace Ghostline
         {
             if (GameManager.I.lasersOff || Time.time < next) return;
             next = Time.time + 1.2f;
-            p.Hurt(damage, transform.position);
+            p.Health.Hurt(damage, transform.position);
             if (Alarm.I.level != Alarm.Level.Combat) GameManager.I.timesSeen++;
             Alarm.I.Sighted(p.transform.position);
         }

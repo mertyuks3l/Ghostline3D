@@ -15,6 +15,8 @@ namespace Ghostline.EditorTools
         public string[] enemies;    // "kind | col row yaw wait | ..."
         public string[] fuses;      // "col row yaw ROOMS"
         public string[] noise;      // "model col row yaw"
+        public string[] platforms;  // "col row yaw": a deck with two ramps, to walk over
+        public string[] cans;       // "col row": something to throw, standing on whatever is there
         public Vector3 spawn;       // col, row, yaw
     }
 
@@ -82,6 +84,8 @@ AAAAAAAAAAAAAAAAAAAAAAAAAA",
                 },
                 fuses = new[] { "2.6 15.85 180 HSW", "0.12 7.8 90 DL" },
                 noise = new[] { "Vending 24.4 4.5 0", "Vending 8.2 11.6 180", "Speaker 7.6 4.5 0", "Speaker 14.6 11.6 180" },
+                platforms = new[] { "3.4 6.9 0" },
+                cans = new[] { "2.6 2.2", "20.6 5.6", "8.8 11.2", "20 14", "5.6 8.3" },
                 spawn = new Vector3(1.6f, 1.6f, 62)
             },
             new FloorSpec
@@ -141,6 +145,8 @@ GGGGGGGGGMMMMMMMMQQQQXXXXX",
                 },
                 fuses = new[] { "0.12 0.7 90 GMC", "5.12 11.6 90 RK" },
                 noise = new[] { "Vending 18.2 0.5 0", "Speaker 10 5.5 180", "Speaker 12.8 9.5 0", "Vending 4.5 6.4 -90" },
+                platforms = new[] { "23.5 3.2 0" },
+                cans = new[] { "1.2 12.4", "8.5 12.6", "18.8 1.2", "3.4 3.4", "10.4 6.5" },
                 spawn = new Vector3(2.5f, 13.6f, 180)
             },
             new FloorSpec
@@ -194,6 +200,8 @@ EEEEEBBBBBBBBSSSSSSSNNNNNN",
                 },
                 fuses = new[] { "5.12 2.2 90 BCJ", "19.88 2.4 -90 SI" },
                 noise = new[] { "Speaker 11 7 0", "Vending 5.5 0.6 90", "Speaker 18.5 6.5 0", "Speaker 6.2 15.4 180" },
+                platforms = new[] { "18 14 90" },
+                cans = new[] { "1.6 1.2", "7.2 3.2", "14.8 2.6", "9.6 5.6", "19 11.2" },
                 spawn = new Vector3(2.5f, 1.5f, 0)
             }
         };

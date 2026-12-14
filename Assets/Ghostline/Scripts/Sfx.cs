@@ -75,6 +75,7 @@ namespace Ghostline
             Make("hurt", 0.3f, t => (Sin(110 - t * 120, t) + Low(N(), 0.25f)) * E(t, 11));
             Make("alarm", 1.5f, t => Saw(t % 0.5f < 0.25f ? 520 : 390, t) * 0.26f * (1 - t * 0.5f));
             Make("lift", 1.8f, t => Sin(62 + t * 14, t) * 0.4f * Mathf.Sin(t / 1.8f * Mathf.PI) + Sin(990, t) * E(Mathf.Abs(t - 1.5f), 14) * 0.4f);
+            Make("clank", 0.4f, t => (Sin(1870, t) * E(t, 16) + Sin(2930, t) * E(t, 24) * 0.7f + Sin(760, t) * E(t, 12) * 0.6f + N() * E(t, 90)) * 0.5f);
             Make("crash", 1.3f, t => (N() * E(t, 5) + Sin(46, t) * E(t, 3)) * 1f);
             Make("kill", 2.6f, t => (Sin(55, t) * 0.5f + Sin(82.4f, t) * 0.3f + Saw(1320, t) * 0.06f * (t < 0.9f ? 1 : 0)) * E(t, 1.2f));
             Make("win", 2.8f, t => { float f = t < 0.3f ? 220 : t < 0.6f ? 277.2f : t < 0.9f ? 329.6f : 440; return (Sin(f, t) + Sin(f * 2, t) * 0.4f + Saw(f / 2, t) * 0.1f) * E(Mathf.Max(0, t - 0.9f), 1.6f) * 0.4f; });
@@ -134,7 +135,7 @@ namespace Ghostline
         {
             var lv = Alarm.I.level; var ph = GameManager.I.phase;
             bool over = ph is GameManager.Phase.Dead or GameManager.Phase.Won;
-            float dt = Time.unscaledDeltaTime * 0.8f, duck = Wren.I.Speaking ? 0.45f : 1;     // make room for the voice
+            float dt = Time.unscaledDeltaTime * 0.8f, duck = Wren.I.Speaking ? 0.45f : Barks.Talking ? 0.55f : 1;     // make room for voices
             calm.volume = Mathf.MoveTowards(calm.volume, (over ? 0.12f : 0.34f) * duck, dt);
             tense.volume = Mathf.MoveTowards(tense.volume, (over ? 0 : lv == Alarm.Level.Combat ? 0.42f : lv == Alarm.Level.Caution ? 0.12f : 0) * duck, dt);
         }

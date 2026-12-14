@@ -28,21 +28,24 @@ namespace Ghostline
             return null;
         }
 
-        public string Prompt(out bool ok) { ok = !done; return done ? null : "Breach " + label; }
+        public string Prompt(out bool ok)
+        {
+            ok = !done && !Alarm.I.Lockdown;
+            return done ? null : ok ? "Breach " + label : "Terminal locked down: lose them first";
+        }
 
         int closedFrame = -1;
 
         public void Interact()
         {
             if (Time.frameCount == closedFrame) return;     // the same key press that just ended a breach
-            GameManager.I.phase = GameManager.Phase.Breach;
-            Hud.I.OpenBreach(this);
+            GameManager.I.OpenTerminal(this);
         }
 
         public void Finish(bool success)
         {
             closedFrame = Time.frameCount;
-            if (GameManager.I.phase == GameManager.Phase.Breach) GameManager.I.phase = GameManager.Phase.Playing;
+            GameManager.I.LeaveTerminal();
             if (!success) return;
             done = true;
             var m = screen.sharedMaterials;
@@ -57,7 +60,7 @@ namespace Ghostline
             Finish(false);
             Alarm.I.Caution(transform.position);
             Enemy.Noise(transform.position, 22, true);
-            Hud.I.Banner("BREACH TRACED", true);
+            GameEvents.Say("BREACH TRACED", true);
             Sfx.Play("deny", 0.8f);
             Wren.React("traced", 8);
         }

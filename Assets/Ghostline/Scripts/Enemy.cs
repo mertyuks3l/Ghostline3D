@@ -25,23 +25,23 @@ namespace Ghostline
         public VisionCone cone;
         public Transform eye, muzzle;
 
-        [Header("Senses")]
-        public float viewDistance = 11, viewAngle = 82, noticeSpeed = 1, hearing = 1;
-        [Header("Movement")]
-        public float patrolSpeed = 1.5f, alertSpeed = 2.6f, chaseSpeed = 4f, holdRange = 8;
-        [Header("Weapon")]
-        public float damage = 6, shotGap = 0.18f, burstPause = 1.1f, windup = 0.7f;
-        public int burst = 3;
-        public float accuracy = 1;
-
-        float? downTime;
-        /// Seconds out of action after being hacked.
-        public float DownTime { get => downTime ?? kind switch { Kind.Guard => 10, Kind.Sentry => 14, _ => 16 }; set => downTime = value; }
+        public EnemyStats data;
+        EnemyStats own;
+        /// A private copy of the numbers, so the debug menu can change them without changing the asset.
+        public EnemyStats Stats => own ? own : own = Instantiate(data);
 
         [NonSerialized] public bool tagged;
         public State state { get; private set; }
         public float suspicion { get; private set; }
         public bool SeesPlayer { get; private set; }
+        static int watchers;
+        /// Count everyone who has eyes on the player, and tell the HUD when that number changes.
+        void See(bool on)
+        {
+            if (on == SeesPlayer) return;
+            SeesPlayer = on;
+            GameEvents.RaiseWatchers(watchers += on ? 1 : -1);
+        }
 
         NavMeshAgent agent;
         int stop;
@@ -76,16 +76,16 @@ namespace Ghostline
             {
                 case Kind.Guard:
                     title = string.IsNullOrEmpty(displayName) ? "Guard" : displayName;
-                    Add("Scramble optics", 3, () => Disable(DownTime), Down);
+                    Add("Scramble optics", 3, () => Disable(Stats.downTime), Down);
                     Add("Fake radio order", 3, Reroute, () => state == State.Combat ? "Not while hunting you" : Down());
                     break;
                 case Kind.Sentry:
                     title = "Walker mech";
-                    Add("Force reboot", 4, () => Disable(DownTime), Down);
+                    Add("Force reboot", 4, () => Disable(Stats.downTime), Down);
                     break;
                 case Kind.Drone:
                     title = "Drone";
-                    Add("Crash rotors", 3, () => Disable(DownTime), Down);
+                    Add("Crash rotors", 3, () => Disable(Stats.downTime), Down);
                     break;
             }
         }
@@ -93,8 +93,8 @@ namespace Ghostline
         /// Agents are saved switched off: in a built game they load before the NavMesh does and would stay stuck.
         void Start() => agent.enabled = true;
 
-        protected override void OnEnable() { base.OnEnable(); Active.Add(this); arrived = false; }
-        protected override void OnDisable() { base.OnDisable(); Active.Remove(this); }
+        protected override void OnEnable() { base.OnEnable(); Active.Add(this); arrived = false; GameEvents.AlarmRaised += OnAlarm; }
+        protected override void OnDisable() { base.OnDisable(); Active.Remove(this); See(false); GameEvents.AlarmRaised -= OnAlarm; }
 
         // ---------------------------------------------------------------- inputs
 
@@ -102,7 +102,7 @@ namespace Ghostline
         public static void Noise(Vector3 pos, float radius, bool loud)
         {
             bool heard = false; float sharpest = 0;
-            foreach (var e in Active) { heard |= e.Hear(pos, radius, loud); sharpest = Mathf.Max(sharpest, e.hearing); }
+            foreach (var e in Active) { heard |= e.Hear(pos, radius, loud); sharpest = Mathf.Max(sharpest, e.Stats.hearing); }
             if (loud) Sounds.Add(new Sound { pos = pos, radius = radius * sharpest, time = Time.time, heard = heard });
             else if (heard) StepHeardAt = Time.time;
         }
@@ -117,19 +117,20 @@ namespace Ghostline
         {
             if (state is State.Combat or State.Disabled || !GameManager.I.Live) return false;
             if (Mathf.Abs(pos.y - transform.position.y) > 4) return false;
-            radius *= hearing;
+            radius *= Stats.hearing;
             float d = Vector3.Distance(pos, transform.position);
             if (!loud && Physics.Linecast(pos + Vector3.up, transform.position + Vector3.up, Layers.Sight)) radius *= 0.5f;
             if (d > radius) return false;
-            suspicion = Mathf.Max(suspicion, loud ? 0.35f : 0.3f);
+            // a walking step makes them curious; running feet make them nearly sure
+            suspicion = Mathf.Max(suspicion, loud ? 0.35f : GameManager.I.player.Running ? 0.6f : 0.3f);
             Investigate(pos, "noise");
             return true;
         }
 
-        public void OnAlarm(Vector3 pos)
+        void OnAlarm(Vector3 pos)
         {
             if (state == State.Disabled) return;
-            if ((pos - transform.position).magnitude > Alarm.I.reach) return;
+            if ((pos - transform.position).magnitude > Alarm.I.Reach) return;
             Enter(State.Combat);
         }
 
@@ -178,8 +179,8 @@ namespace Ghostline
             arrived = false;
             lookT = 0;
             agent.isStopped = false;
-            if (s == State.Combat) { fireT = windup; shots = burst; seenFor = 0; }
-            if (s == State.Search) searchUntil = Time.time + Alarm.I.cautionHold + Random.Range(-2f, 4f);
+            if (s == State.Combat) { fireT = Stats.windup; shots = Stats.burst; seenFor = 0; }
+            if (s == State.Search) searchUntil = Time.time + Alarm.I.SearchTime + Random.Range(-2f, 4f);
         }
 
         // ---------------------------------------------------------------- brain
@@ -193,8 +194,8 @@ namespace Ghostline
             {
                 if (rig) rig.pose = HumanRig.Pose.Stunned;
                 if (machine) machine.down = true;
-                SeesPlayer = false;
-                cone.Set(viewDistance, viewAngle, VisionCone.Off);
+                See(false);
+                cone.Set(Stats.viewDistance, Stats.viewAngle, VisionCone.Off);
                 Animate();
                 if (Time.time < disabledUntil) return;
                 if (rig) rig.pose = HumanRig.Pose.Normal;
@@ -207,24 +208,24 @@ namespace Ghostline
             switch (state)
             {
                 case State.Patrol: Patrol(dt); break;
-                case State.Investigate: GoLook(alertSpeed, 3.4f, dt); break;
-                case State.Rerouted: GoLook(alertSpeed, 8f, dt); break;
+                case State.Investigate: GoLook(Stats.alertSpeed, 3.4f, dt); break;
+                case State.Rerouted: GoLook(Stats.alertSpeed, 8f, dt); break;
                 case State.Combat: Combat(gm, dt); break;
                 case State.Search: Search(dt); break;
             }
             Animate();
-            cone.Set(viewDistance, viewAngle, state == State.Combat ? VisionCone.Hot : suspicion > 0.02f || state is State.Investigate or State.Search ? VisionCone.Warm : VisionCone.Calm);
+            cone.Set(Stats.viewDistance, Stats.viewAngle, state == State.Combat ? VisionCone.Hot : suspicion > 0.02f || state is State.Investigate or State.Search ? VisionCone.Warm : VisionCone.Calm);
         }
 
         void Sense(GameManager gm, float dt)
         {
             var p = gm.player;
-            SeesPlayer = gm.Live && CanSee(p);
+            See(gm.Live && CanSee(p));
             float d = Vector3.Distance(p.transform.position, transform.position);
             if (SeesPlayer)
             {
-                float near = 1 - Mathf.Clamp01(d / viewDistance);
-                float rate = Mathf.Lerp(0.28f, 2f, near * near) * p.Exposure * noticeSpeed;
+                float near = 1 - Mathf.Clamp01(d / Stats.viewDistance);
+                float rate = Mathf.Lerp(0.28f, 2f, near * near) * p.Exposure * Stats.noticeSpeed * Alarm.I.Wary;
                 if (Alarm.I.level != Alarm.Level.Calm) rate *= 1.6f;
                 suspicion += rate * dt;
                 if (state is State.Patrol or State.Rerouted && suspicion > 0.45f) Investigate(p.transform.position, "notice");
@@ -248,9 +249,9 @@ namespace Ghostline
             if (p.unseen) return false;
             Vector3 to = p.Chest - eye.position;
             Vector3 flat = new(to.x, 0, to.z);
-            float range = p.InDark ? viewDistance * 0.55f : viewDistance;
+            float range = p.InDark ? Stats.viewDistance * 0.55f : Stats.viewDistance;
             if (flat.magnitude > range || Mathf.Abs(to.y) > 4) return false;
-            if (Vector3.Angle(transform.forward, flat) > viewAngle / 2) return false;
+            if (Vector3.Angle(transform.forward, flat) > Stats.viewAngle / 2) return false;
             return !Physics.Linecast(eye.position, p.Chest, Layers.Sight) || !Physics.Linecast(eye.position, p.HeadPos, Layers.Sight);
         }
 
@@ -259,13 +260,13 @@ namespace Ghostline
             if (escort && escort.isActiveAndEnabled && !GameManager.I.targetDown)
             {
                 escort.EscortPost(out var ep, out float ey);
-                if (MoveTo(ep, patrolSpeed * 1.15f)) Face(ey, dt);
+                if (MoveTo(ep, Stats.patrolSpeed * 1.15f)) Face(ey, dt);
                 return;
             }
             if (route.Length == 0) return;
             if ((idleT -= dt) <= 0) { idleT = Random.Range(18f, 45f); if (Alarm.I.level == Alarm.Level.Calm && !GameManager.I.targetDown) Bark("idle", 14); }
             var s = route[stop];
-            if (!MoveTo(s.pos, patrolSpeed)) { waitT = s.wait; baseYaw = s.yaw; return; }
+            if (!MoveTo(s.pos, Stats.patrolSpeed)) { waitT = s.wait; baseYaw = s.yaw; return; }
             // Idle guards slowly look left and right, so a post is never a fixed cone.
             Face(baseYaw + Mathf.Sin(Time.time * 0.8f) * (route.Length == 1 ? 32 : 18), dt);
             if (route.Length > 1 && (waitT -= dt) <= 0) { stop = (stop + 1) % route.Length; arrived = false; }
@@ -288,7 +289,7 @@ namespace Ghostline
                 if (NavMesh.SamplePosition(Alarm.I.lastKnown + new Vector3(r.x, 0, r.y), out var hit, 4, NavMesh.AllAreas)) goal = hit.position;
                 arrived = false; lookT = 0;
             }
-            if (!MoveTo(goal, alertSpeed)) { baseYaw = transform.eulerAngles.y; return; }
+            if (!MoveTo(goal, Stats.alertSpeed)) { baseYaw = transform.eulerAngles.y; return; }
             lookT += dt;
             Face(baseYaw + Mathf.Sin(lookT * 2.6f) * 80, dt);
         }
@@ -302,29 +303,29 @@ namespace Ghostline
             if (!SeesPlayer)
             {
                 seenFor = 0;
-                if (MoveTo(Alarm.I.lastKnown, chaseSpeed)) { lookT += dt; Face(transform.eulerAngles.y + 60, dt); }
+                if (MoveTo(Alarm.I.lastKnown, Stats.chaseSpeed)) { lookT += dt; Face(transform.eulerAngles.y + 60, dt); }
                 return;
             }
             seenFor += dt;
             Vector3 to = p.transform.position - transform.position;
             arrived = false;
-            if (to.magnitude > holdRange) MoveTo(p.transform.position, chaseSpeed); else agent.ResetPath();
+            if (to.magnitude > Stats.holdRange) MoveTo(p.transform.position, Stats.chaseSpeed); else agent.ResetPath();
             Face(Quaternion.LookRotation(new Vector3(to.x, 0, to.z)).eulerAngles.y, dt * 2);
-            if (seenFor < windup || (fireT -= dt) > 0) return;
-            if (--shots <= 0) { shots = burst; fireT = burstPause; } else fireT = shotGap;
+            if (seenFor < Stats.windup || (fireT -= dt) > 0) return;
+            if (--shots <= 0) { shots = Stats.burst; fireT = Stats.burstPause; } else fireT = Stats.shotGap;
             Shoot(p, to.magnitude);
         }
 
         void Shoot(Player p, float d)
         {
-            float chance = Mathf.Lerp(0.8f, 0.28f, d / 15) * (p.Running ? 0.6f : 1) * (p.Crouched ? 0.85f : 1) * accuracy;
+            float chance = Mathf.Lerp(0.8f, 0.28f, d / 15) * (p.Crouched ? 0.85f : 1) * Stats.accuracy;
             bool hit = Random.value < chance && !Physics.Linecast(eye.position, p.Chest, Layers.Sight);
             Vector3 end = p.Chest + (hit ? Vector3.zero : Random.onUnitSphere * 0.9f);
             if (!hit && Physics.Raycast(muzzle.position, end - muzzle.position, out var wall, 30, Layers.Sight)) { end = wall.point; Fx.Sparks(end, 5); }
             Fx.Tracer(muzzle.position, end, kind == Kind.Drone);
             Sfx.At(kind == Kind.Drone ? "zap" : "shot", transform.position, 0.6f);
             if (rig) rig.Recoil();
-            if (hit) p.Hurt(damage, transform.position);
+            if (hit) p.Health.Hurt(Stats.damage, transform.position);
         }
 
         // ---------------------------------------------------------------- helpers

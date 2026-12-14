@@ -514,6 +514,7 @@ GameObject:
   - component: {fileID: 7405487025343508412}
   - component: {fileID: 7492647071461800040}
   - component: {fileID: 1967946897665061212}
+  - component: {fileID: 8416001421250895574}
   - component: {fileID: 7114558985834812212}
   m_Layer: 9
   m_Name: Merc
@@ -610,17 +611,29 @@ MonoBehaviour:
   cone: {fileID: 8089342037143904564}
   eye: {fileID: 7675228634654224896}
   muzzle: {fileID: 8756002157034787856}
-  viewDistance: 11
-  viewAngle: 82
-  patrolSpeed: 1.5
-  alertSpeed: 2.6
-  chaseSpeed: 4
-  holdRange: 8
-  damage: 6
-  shotGap: 0.18
-  burstPause: 1.1
-  windup: 0.7
-  burst: 3
+  data: {fileID: 11400000, guid: 2e5425a5065b3c743bb76dd9a3857dc4, type: 2}
+--- !u!95 &8416001421250895574
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3030767968042704930}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: da3e426bb63ba6c49a4a104e936b91d9, type: 2}
+  m_CullingMode: 1
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!114 &7114558985834812212
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -633,13 +646,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c777cc26206b914fb1f6e95b2d446d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ghostline.HumanRig
+  hand: {fileID: 4117902782554888669}
   speed: 0
+  rise: 0
   crouch: 0
   low: 0
+  airborne: 0
+  holding: 0
   aim: 0
-  lookPitch: 0
   pose: 0
-  seatDrop: 0.36
 --- !u!1 &3335243160036116060
 GameObject:
   m_ObjectHideFlags: 0
