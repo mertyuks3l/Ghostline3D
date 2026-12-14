@@ -1,6 +1,6 @@
 """Brings finished clips into the game: python import_clips.py [source folder, default ElevenLabs]
 Trims, evens out volume and adds each character's effect. Needs Python with numpy, scipy and soundfile.
-Wren is only replaced once all 32 of her lines are there, so she never switches voice mid-mission (--partial overrides)."""
+Wren is only replaced once all of her lines are there, so she never switches voice mid-mission (--partial overrides)."""
 import os, re, sys, zlib
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, resample_poly
@@ -29,6 +29,10 @@ def mordane(a, rng):                                # clean, with a little of th
     x = np.pad(a, (0, 7200)); w = np.zeros_like(x)
     for ms, g in ((23, .16), (41, .12), (67, .08), (109, .05)): d = int(ms / 1000 * SR); w += g * np.pad(x, (d, 0))[:len(x)]
     return x + filt(w, "low", 3200)
+def mirelle(a, rng):                                # close and glossy: the pop star's own microphone, a short bright hall behind it
+    x = np.pad(a, (0, 12000)); w = np.zeros_like(x)
+    for ms, g in ((31, .15), (53, .12), (97, .10), (163, .08), (241, .06), (330, .04)): d = int(ms / 1000 * SR); w += g * np.pad(x, (d, 0))[:len(x)]
+    return x + .25 * filt(x, "high", 4500) + filt(w, "band", [300, 7000])
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]; src = os.path.join(HERE, args[0] if args else "ElevenLabs")
@@ -37,8 +41,8 @@ if __name__ == "__main__":
     for f in sorted(os.listdir(src)):
         n, e = os.path.splitext(f)
         if e.lower() in (".mp3", ".wav", ".ogg", ".flac"): (have.__setitem__(n.lower(), os.path.join(src, f)) if n.lower() in ids else odd.append(f))
-    who = lambda i: i.split("_")[0] if i.split("_")[0] in ("guard", "android", "mordane") else "wren"
-    for c, fx in (("wren", wren), ("guard", guard), ("android", android), ("mordane", mordane)):
+    who = lambda i: i.split("_")[0] if i.split("_")[0] in ("guard", "android", "mordane", "mirelle") else "wren"
+    for c, fx in (("wren", wren), ("guard", guard), ("android", android), ("mordane", mordane), ("mirelle", mirelle)):
         mine = [i for i in ids if who(i) == c]; got = [i for i in mine if i in have]; wait = c == "wren" and len(got) < len(mine) and "--partial" not in sys.argv
         for i in [] if wait else got:
             y = level(fx(load(have[i]), np.random.default_rng(zlib.crc32(i.encode())))); assert np.isfinite(y).all(), i

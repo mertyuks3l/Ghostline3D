@@ -127,6 +127,222 @@
   {
    "id": "dead_2",
    "text": "No, no, no. Ghost, come in."
+  },
+  {
+   "id": "encore_intro_1",
+   "text": "Mordane had a buyer, Ghost. You've heard her on every radio in this city. Mirelle."
+  },
+  {
+   "id": "encore_intro_2",
+   "text": "She's hidden the kill switch in her last song. Live, to everyone with his implants. That includes me."
+  },
+  {
+   "id": "encore_intro_3",
+   "text": "Get in through the rehearsal hall. You need a crew pass from the security office. And when the music's loud, nobody hears you run."
+  },
+  {
+   "id": "encore_clear1",
+   "text": "Crew pass. Congratulations, you're a roadie. The stage lift's next door."
+  },
+  {
+   "id": "encore_floor2_1",
+   "text": "Listen to that crowd. She goes from the stage, to her hologram machine, to her suite. Same loop, all through the show."
+  },
+  {
+   "id": "encore_floor2_2",
+   "text": "The control booth's behind the crowd. It runs the lights, the hologram and the stage doors. Accidents happen on stage."
+  },
+  {
+   "id": "encore_booth",
+   "text": "Booth's ours. Stage doors are open. Drop the lights while she sings, or overload the hologram while she's in it. Your call."
+  },
+  {
+   "id": "encore_down",
+   "text": "The signal's gone. I can hear myself think again. Get to the roof, Ghost. I'm still here."
+  },
+  {
+   "id": "encore_loud_1",
+   "text": "Here comes the chorus. Run. Now!"
+  },
+  {
+   "id": "encore_loud_2",
+   "text": "There's the bass. They can't hear a thing."
+  },
+  {
+   "id": "encore_quiet_1",
+   "text": "Music's dropping. Walk."
+  },
+  {
+   "id": "encore_quiet_2",
+   "text": "Quiet part! Slow down, slow down."
+  },
+  {
+   "id": "encore_pull_1",
+   "text": "Sorry, what was I... It's the song. Keep going."
+  },
+  {
+   "id": "encore_pull_2",
+   "text": "It's a pretty melody, isn't it? No. No, it isn't. Hurry."
+  },
+  {
+   "id": "encore_pull_3",
+   "text": "It's getting louder in my head. I'm fine. Go."
+  },
+  {
+   "id": "encore_pull_4",
+   "text": "Ghost... if I start singing along, hang up on me."
+  },
+  {
+   "id": "encore_lights_1",
+   "text": "She's right under the lights. Now!"
+  },
+  {
+   "id": "encore_holo_1",
+   "text": "She's in the machine. Overload it!"
+  },
+  {
+   "id": "encore_panic_1",
+   "text": "She's running for her suite! Lose the guards, and she'll come back out."
+  },
+  {
+   "id": "encore_idle_1",
+   "text": "Did you come for the show? Move."
+  },
+  {
+   "id": "encore_dead_1",
+   "text": "Ghost? The song's still playing. Ghost, please..."
+  },
+  {
+   "id": "can_1",
+   "text": "A can. Perfect. Throw it somewhere you're not."
+  },
+  {
+   "id": "throw_1",
+   "text": "They went for it. Move."
+  },
+  {
+   "id": "throw_2",
+   "text": "Good arm. They're checking it out."
+  },
+  {
+   "id": "camera_1",
+   "text": "You're in the camera. Anything you can see from there, you can hack."
+  },
+  {
+   "id": "camera_2",
+   "text": "Nice view. Press E when you want your own eyes back."
+  },
+  {
+   "id": "vision_1",
+   "text": "There's the whole network. If it glows, you can use it. If it walks, avoid it."
+  },
+  {
+   "id": "dark_1",
+   "text": "Lights out. They're half blind in there."
+  },
+  {
+   "id": "dark_2",
+   "text": "Dark suits you. Go."
+  },
+  {
+   "id": "stun_1",
+   "text": "Nice. That won't last, so move."
+  },
+  {
+   "id": "run_1",
+   "text": "Too loud! They can hear you running."
+  },
+  {
+   "id": "run_2",
+   "text": "You're sprinting through a building full of ears, Ghost."
+  },
+  {
+   "id": "notice_1",
+   "text": "Someone's looking. Get out of sight."
+  },
+  {
+   "id": "lock_1",
+   "text": "Everything's locked while they're hunting you. Lose them first."
+  },
+  {
+   "id": "laser_1",
+   "text": "Lasers! Red lines, Ghost. Don't touch the red lines!"
+  },
+  {
+   "id": "chair_1",
+   "text": "He's in the chair. Goggles on. Now."
+  },
+  {
+   "id": "monument_1",
+   "text": "He's right under it. Drop it."
+  },
+  {
+   "id": "panic_1",
+   "text": "There he goes, straight to the panic room. Lose the guards, and he'll come out."
+  },
+  {
+   "id": "miss_1",
+   "text": "You missed! Everyone heard that. Hide!"
+  },
+  {
+   "id": "body_1",
+   "text": "They've found the body. Get to your ride!"
+  },
+  {
+   "id": "easy_1",
+   "text": "They're half asleep tonight. Should be simple."
+  },
+  {
+   "id": "hard_1",
+   "text": "They're sharp tonight, and you won't survive much. Be careful."
+  },
+  {
+   "id": "win_ghost",
+   "text": "An accident, and not one witness. You were never there."
+  },
+  {
+   "id": "win_silent",
+   "text": "In and out, and nobody saw a thing."
+  },
+  {
+   "id": "win_glitch",
+   "text": "They saw a shape. Good luck drawing that."
+  },
+  {
+   "id": "win_loud",
+   "text": "That was the loudest quiet job I've ever heard."
+  },
+  {
+   "id": "spotted_5",
+   "text": "They're on you! Go, go, GO!"
+  },
+  {
+   "id": "spotted_6",
+   "text": "So much for quiet. RUN!"
+  },
+  {
+   "id": "lost_4",
+   "text": "They walked right past you. Unbelievable."
+  },
+  {
+   "id": "calm_3",
+   "text": "And they're bored again. Good."
+  },
+  {
+   "id": "ram_3",
+   "text": "Two more hacks and you're empty. Maybe less."
+  },
+  {
+   "id": "hurt_3",
+   "text": "One more hit and I lose you. HIDE!"
+  },
+  {
+   "id": "idle_4",
+   "text": "Enjoying the carpet? Come on."
+  },
+  {
+   "id": "dead_3",
+   "text": "Come on, Ghost. Answer me. Please."
   }
  ]
 }

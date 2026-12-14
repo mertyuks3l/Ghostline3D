@@ -194,3 +194,163 @@ Slow, quiet, calm. He never needs to raise his voice, until he does.
 - [ ] `mordane_17` Wait. Wait! I can pay you...
 - [ ] `mordane_18` No... not tonight...
 - [ ] `mordane_19` (choked gasp, no words)
+
+## Wren: Encore
+
+
+**The story**
+
+- [ ] `encore_intro_1` Mordane had a buyer, Ghost. You've heard her on every radio in this city. Mirelle.
+- [ ] `encore_intro_2` She's hidden the kill switch in her last song. Live, to everyone with his implants. That includes me.
+- [ ] `encore_intro_3` Get in through the rehearsal hall. You need a crew pass from the security office. And when the music's loud, nobody hears you run.
+- [ ] `encore_clear1` Crew pass. Congratulations, you're a roadie. The stage lift's next door.
+- [ ] `encore_floor2_1` Listen to that crowd. She goes from the stage, to her hologram machine, to her suite. Same loop, all through the show.
+- [ ] `encore_floor2_2` The control booth's behind the crowd. It runs the lights, the hologram and the stage doors. Accidents happen on stage.
+- [ ] `encore_booth` Booth's ours. Stage doors are open. Drop the lights while she sings, or overload the hologram while she's in it. Your call.
+- [ ] `encore_down` The signal's gone. I can hear myself think again. Get to the roof, Ghost. I'm still here.
+
+**The music gets loud, or quiet**
+
+- [ ] `encore_loud_1` Here comes the chorus. Run. Now!
+- [ ] `encore_loud_2` There's the bass. They can't hear a thing.
+- [ ] `encore_quiet_1` Music's dropping. Walk.
+- [ ] `encore_quiet_2` Quiet part! Slow down, slow down.
+
+**The song pulls at her, worse each time**
+
+- [ ] `encore_pull_1` Sorry, what was I... It's the song. Keep going.
+- [ ] `encore_pull_2` It's a pretty melody, isn't it? No. No, it isn't. Hurry.
+- [ ] `encore_pull_3` It's getting louder in my head. I'm fine. Go.
+- [ ] `encore_pull_4` Ghost... if I start singing along, hang up on me.
+
+**Time to strike**
+
+- [ ] `encore_lights_1` She's right under the lights. Now!
+- [ ] `encore_holo_1` She's in the machine. Overload it!
+
+**Mirelle runs, you stand still, you die**
+
+- [ ] `encore_panic_1` She's running for her suite! Lose the guards, and she'll come back out.
+- [ ] `encore_idle_1` Did you come for the show? Move.
+- [ ] `encore_dead_1` Ghost? The song's still playing. Ghost, please...
+
+## Wren: tips and reactions
+
+
+**The first time you try something**
+
+- [ ] `can_1` A can. Perfect. Throw it somewhere you're not.
+- [ ] `throw_1` They went for it. Move.
+- [ ] `throw_2` Good arm. They're checking it out.
+- [ ] `camera_1` You're in the camera. Anything you can see from there, you can hack.
+- [ ] `camera_2` Nice view. Press E when you want your own eyes back.
+- [ ] `vision_1` There's the whole network. If it glows, you can use it. If it walks, avoid it.
+- [ ] `dark_1` Lights out. They're half blind in there.
+- [ ] `dark_2` Dark suits you. Go.
+- [ ] `stun_1` Nice. That won't last, so move.
+
+**Warnings**
+
+- [ ] `run_1` Too loud! They can hear you running.
+- [ ] `run_2` You're sprinting through a building full of ears, Ghost.
+- [ ] `notice_1` Someone's looking. Get out of sight.
+- [ ] `lock_1` Everything's locked while they're hunting you. Lose them first.
+- [ ] `laser_1` Lasers! Red lines, Ghost. Don't touch the red lines!
+
+**Mordane**
+
+- [ ] `chair_1` He's in the chair. Goggles on. Now.
+- [ ] `monument_1` He's right under it. Drop it.
+- [ ] `panic_1` There he goes, straight to the panic room. Lose the guards, and he'll come out.
+
+**Accidents**
+
+- [ ] `miss_1` You missed! Everyone heard that. Hide!
+- [ ] `body_1` They've found the body. Get to your ride!
+
+**Difficulty, and one line for each rank**
+
+- [ ] `easy_1` They're half asleep tonight. Should be simple.
+- [ ] `hard_1` They're sharp tonight, and you won't survive much. Be careful.
+- [ ] `win_ghost` An accident, and not one witness. You were never there.
+- [ ] `win_silent` In and out, and nobody saw a thing.
+- [ ] `win_glitch` They saw a shape. Good luck drawing that.
+- [ ] `win_loud` That was the loudest quiet job I've ever heard.
+
+**More versions**
+
+- [ ] `spotted_5` They're on you! Go, go, GO!
+- [ ] `spotted_6` So much for quiet. RUN!
+- [ ] `lost_4` They walked right past you. Unbelievable.
+- [ ] `calm_3` And they're bored again. Good.
+- [ ] `ram_3` Two more hacks and you're empty. Maybe less.
+- [ ] `hurt_3` One more hit and I lose you. HIDE!
+- [ ] `idle_4` Enjoying the carpet? Come on.
+- [ ] `dead_3` Come on, Ghost. Answer me. Please.
+
+## Guards: Encore, and cans
+
+
+**Bored at the concert**
+
+- [ ] `guard_30` Can't feel my ears.
+- [ ] `guard_31` My kid would kill for this shift.
+- [ ] `guard_32` Three encores last night. Three.
+
+**Hears a noise at the concert**
+
+- [ ] `guard_33` What was that? Can't hear a thing in here!
+
+**Mirelle found dead**
+
+- [ ] `guard_34` Mirelle's down! Medic! MEDIC!
+- [ ] `guard_35` Stop the show! STOP THE SHOW!
+
+**Hears a thrown can**
+
+- [ ] `guard_36` Who's throwing cans?
+- [ ] `guard_37` That didn't roll here by itself.
+
+## Mirelle (20 lines)
+
+
+**On stage**
+
+- [ ] `mirelle_01` Halo Arena! Are you still with me?
+- [ ] `mirelle_02` This next one's for everybody who can't switch me off.
+- [ ] `mirelle_03` Close your eyes... let me in... you were mine before the song begins...
+- [ ] `mirelle_04` One more song tonight. You'll never forget it.
+
+**In her hologram machine**
+
+- [ ] `mirelle_05` Scan me again. The left side's my good side.
+- [ ] `mirelle_06` Forty million heads, and only one of me. Let's fix that.
+- [ ] `mirelle_07` Smile. Turn. Hold. Smile.
+
+**In her suite**
+
+- [ ] `mirelle_08` Ten minutes. No fans. No calls.
+- [ ] `mirelle_09` Mordane thought he was selling me a weapon. He sold me an audience.
+- [ ] `mirelle_10` Nobody ever leaves in the middle of my song.
+
+**Sees you**
+
+- [ ] `mirelle_11` That's not crew. SECURITY!
+- [ ] `mirelle_12` Who let YOU backstage?
+
+**Running to her suite**
+
+- [ ] `mirelle_13` Get them away from me!
+- [ ] `mirelle_14` Keep the music on! Don't let anyone see me run!
+- [ ] `mirelle_15` My suite! Open the door!
+
+**The alarm is over**
+
+- [ ] `mirelle_16` Fix my hair. The show goes on.
+- [ ] `mirelle_17` Somebody loses their job tonight.
+
+**Dies**
+
+- [ ] `mirelle_18` No... I haven't finished...
+- [ ] `mirelle_19` Keep... singing...
+- [ ] `mirelle_20` (choked gasp, no words)
