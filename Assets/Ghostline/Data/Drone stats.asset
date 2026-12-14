@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15f0cfafca7edf940b6192bb27a80fe1, type: 3}
+  m_Name: Drone stats
+  m_EditorClassIdentifier: Assembly-CSharp::Ghostline.EnemyStats
+  viewDistance: 8.5
+  viewAngle: 62
+  noticeSpeed: 1
+  hearing: 1
+  patrolSpeed: 1.9
+  alertSpeed: 3
+  chaseSpeed: 5.4
+  holdRange: 5
+  damage: 6
+  burst: 2
+  shotGap: 0.5
+  burstPause: 1.1
+  windup: 0.6
+  accuracy: 1
+  downTime: 16

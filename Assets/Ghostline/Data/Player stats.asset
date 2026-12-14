@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 303c5aab7274911468065488ef3e4b08, type: 3}
+  m_Name: Player stats
+  m_EditorClassIdentifier: Assembly-CSharp::Ghostline.PlayerStats
+  crouchSpeed: 1.9
+  walkSpeed: 3.3
+  sprintSpeed: 5.6
+  jumpHeight: 1
+  gravity: 18
+  coyoteTime: 0.1
+  jumpBuffer: 0.12
+  maxHealth: 60
+  healDelay: 8
+  healRate: 6
+  crouchExposure: 0.55
+  darkExposure: 0.3
+  runExposure: 2.2
+  walkNoise: 3
+  runNoise: 13
+  landNoise: 7
+  throwSpeed: 13
+  throwRange: 18

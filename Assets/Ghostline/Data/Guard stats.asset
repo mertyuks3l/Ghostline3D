@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15f0cfafca7edf940b6192bb27a80fe1, type: 3}
+  m_Name: Guard stats
+  m_EditorClassIdentifier: Assembly-CSharp::Ghostline.EnemyStats
+  viewDistance: 11
+  viewAngle: 82
+  noticeSpeed: 1
+  hearing: 1
+  patrolSpeed: 1.5
+  alertSpeed: 2.6
+  chaseSpeed: 4.6
+  holdRange: 8
+  damage: 6
+  burst: 3
+  shotGap: 0.18
+  burstPause: 1.1
+  windup: 0.7
+  accuracy: 1
+  downTime: 10
