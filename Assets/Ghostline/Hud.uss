@@ -158,3 +158,4 @@
 .dbg-run .unity-label { color: rgb(222, 245, 255); min-width: 0; margin-right: 10px; }
 .dbg-switch { margin: 0; }
 .dbg-status { flex-grow: 1; -unity-text-align: middle-right; color: rgb(168, 206, 224); }
+.held { position: absolute; left: 0; right: 0; bottom: 21%; -unity-text-align: middle-center; font-size: 19px; color: rgb(178, 206, 222); text-shadow: 0 1px 5px rgba(0,0,0,0.95); }

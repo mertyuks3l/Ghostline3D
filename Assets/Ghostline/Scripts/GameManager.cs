@@ -19,7 +19,12 @@ namespace Ghostline
         public Transform[] spawns;
         public Transform titleView;
 
-        public Phase phase = Phase.Title;
+        Phase now = Phase.Title;
+        /// Every change of phase is announced: the menus, the HUD and the terminals all follow it.
+        public Phase phase { get => now; private set { now = value; changedAt = Time.unscaledTime; GameEvents.RaisePhase(value); } }
+        float changedAt;
+        /// Seconds since the last change of phase. The key that closed a page must not also make the player jump.
+        public float PhaseAge => Time.unscaledTime - changedAt;
         public int floor, clearance;
         public bool lasersOff, interlocksOff, targetDown;
         public string method = "";
@@ -43,6 +48,7 @@ namespace Ghostline
             Application.targetFrameRate = 120;
             // Guards never body-block the player. Brushing past one still makes him suspicious.
             Physics.IgnoreLayerCollision(Layers.Player, Layers.Enemy);
+            Physics.IgnoreLayerCollision(Layers.Player, Layers.Prop);        // a thrown can must not hit the thrower
         }
 
         void Start()
@@ -71,7 +77,7 @@ namespace Ghostline
             Sync();
             if (fresh) { missionTime = 0; timesSeen = timesHurt = 0; clearance = 0; }
             MakeSave();
-            Hud.I.Fade(0);
+            GameEvents.RaiseFade(0);
             if (floor == 0)
             {
                 Wren.Say("intro_1", "intro_2", "intro_3");
@@ -96,6 +102,7 @@ namespace Ghostline
         void Update()
         {
             if (Live) missionTime += Time.deltaTime;
+            CheckObjective();
             if (GameInput.Down(GameInput.Key.Pause))
             {
                 if (phase == Phase.Playing && HackSystem.I.Hijacked) HackSystem.I.ExitCamera();
@@ -109,19 +116,17 @@ namespace Ghostline
         public bool MissionsOpen { get; private set; }
         public void ShowMissions(bool on)
         {
-            phase = on ? Phase.Paused : Phase.Playing;
             MissionsOpen = on;
+            phase = on ? Phase.Paused : Phase.Playing;
             Sync();
             Sfx.Play(on ? "visionOn" : "visionOff", 0.3f);
-            Hud.I.ShowMissions(on);
         }
 
         public void SetPaused(bool on)
         {
-            phase = on ? Phase.Paused : Phase.Playing;
             MissionsOpen = false;
+            phase = on ? Phase.Paused : Phase.Playing;
             Sync();
-            Hud.I.ShowPause(on);
         }
 
         /// Sets the clock and the cursor to suit the phase and the debug menu. Call after either changes.
@@ -152,15 +157,15 @@ namespace Ghostline
         {
             phase = Phase.Travel;
             Sfx.Play("lift", 0.8f);
-            Hud.I.Fade(1);
+            GameEvents.RaiseFade(1);
             yield return new WaitForSeconds(0.9f);
             SetFloor(to);
-            player.Heal();
-            Hud.I.Title(floors[to].title);
+            player.Health.Heal();
+            GameEvents.RaiseFloor(floors[to].title);
             yield return new WaitForSeconds(0.7f);
             phase = Phase.Playing;
             MakeSave();
-            Hud.I.Fade(0);
+            GameEvents.RaiseFade(0);
             Brief();
         }
 
@@ -170,22 +175,22 @@ namespace Ghostline
             {
                 case Terminal.Effect.Clearance1:
                     clearance = Mathf.Max(clearance, 1);
-                    Hud.I.Banner("CLEARANCE 1", false);
+                    GameEvents.Say("CLEARANCE 1", false);
                     Wren.Say("clear1");
                     break;
                 case Terminal.Effect.Lasers:
                     lasersOff = true;
-                    Hud.I.Banner("LASER GRID DOWN", false);
+                    GameEvents.Say("LASER GRID DOWN", false);
                     Wren.Say("lasers");
                     break;
                 case Terminal.Effect.Clearance2:
                     clearance = Mathf.Max(clearance, 2);
-                    Hud.I.Banner("CLEARANCE 2", false);
+                    GameEvents.Say("CLEARANCE 2", false);
                     Wren.Say("clear2");
                     break;
                 case Terminal.Effect.Interlocks:
                     interlocksOff = true;
-                    Hud.I.Banner("INTERLOCKS BROKEN", false);
+                    GameEvents.Say("INTERLOCKS BROKEN", false);
                     Wren.Say("interlocks");
                     break;
             }
@@ -197,7 +202,7 @@ namespace Ghostline
             targetDown = true;
             method = how;
             Sfx.Play("kill", 1f);
-            Hud.I.Banner("TARGET DOWN", false);
+            GameEvents.Say("TARGET DOWN", false);
             Wren.Say("down");
             StartCoroutine(BodyFound());
         }
@@ -207,23 +212,21 @@ namespace Ghostline
             yield return new WaitForSeconds(14);
             if (!Live || Alarm.I.level == Alarm.Level.Combat) yield break;
             Alarm.I.Caution(ceo.transform.position);
-            Hud.I.Banner("BODY FOUND", true);
+            GameEvents.Say("BODY FOUND", true);
             Enemy near = null;
             foreach (var e in Enemy.Active)
                 if (e.kind == Enemy.Kind.Guard && e.state != Enemy.State.Disabled && (!near || Vector3.Distance(e.transform.position, ceo.transform.position) < Vector3.Distance(near.transform.position, ceo.transform.position))) near = e;
             if (near) near.Bark("body", 0, true);
-            foreach (var e in FindObjectsByType<Enemy>(FindObjectsSortMode.None)) e.Hear(ceo.transform.position, 60, true);
+            foreach (var e in Enemy.Active) e.Hear(ceo.transform.position, 60, true);
         }
 
         public void PlayerDied()
         {
             if (phase == Phase.Dead || phase == Phase.Won) return;
-            Hud.I.CloseBreach();
             HackSystem.I.ExitCamera();
             phase = Phase.Dead;
             save.seen = timesSeen; save.hurt = timesHurt;
             Sync();
-            Hud.I.ShowDead();
         }
 
         public void Win()
@@ -231,7 +234,6 @@ namespace Ghostline
             phase = Phase.Won;
             Sync();
             Sfx.Play("win", 1f);
-            Hud.I.ShowWin();
         }
 
         public string Rank(out string line)
@@ -246,23 +248,34 @@ namespace Ghostline
         public void Retry() { resume = true; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
         public void ToTitle() { resume = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
 
-        /// Current objective and where it is.
-        public string Objective(out Vector3? at, out string optional)
+        /// A terminal takes over the screen; the world keeps moving.
+        public void OpenTerminal(Terminal t) { phase = Phase.Breach; GameEvents.RaiseTerminal(t); }
+        public void LeaveTerminal() { if (phase == Phase.Breach) phase = Phase.Playing; }
+
+        // -------------------------------------------------------------- objective
+
+        int Step => Mathf.Min(Missions.Current(this), Missions.Steps.Length - 1);
+        public string Objective => Missions.Steps[Step].name;
+        string Advice => Step != 5 ? null : interlocksOff ? "Chair: overvolt it while he sits. Monument: drop it while he stands under it" : "Optional: break the safety interlocks to stage an accident";
+
+        /// Where the current objective is, for the marker and the minimap.
+        public Vector3? ObjectivePoint => Step switch
         {
-            optional = null;
-            at = null;
-            int step = Mathf.Min(Missions.Current(this), Missions.Steps.Length - 1);
-            at = step switch
-            {
-                0 => Terminal.Find(Terminal.Effect.Clearance1),
-                2 => Terminal.Find(Terminal.Effect.Lasers),
-                3 => Terminal.Find(Terminal.Effect.Clearance2),
-                5 => ceo.Head,
-                6 => Extraction.Find(),
-                _ => Elevator.Find()
-            };
-            if (step == 5) optional = interlocksOff ? "Chair: overvolt it while he sits. Monument: drop it while he stands under it" : "Optional: break the safety interlocks to stage an accident";
-            return Missions.Steps[step].name;
+            0 => Terminal.Find(Terminal.Effect.Clearance1),
+            2 => Terminal.Find(Terminal.Effect.Lasers),
+            3 => Terminal.Find(Terminal.Effect.Clearance2),
+            5 => ceo.Head,
+            6 => Extraction.Find(),
+            _ => Elevator.Find()
+        };
+
+        string toldGoal, toldAdvice;
+        void CheckObjective()
+        {
+            string goal = Objective, advice = Advice;
+            if (goal == toldGoal && advice == toldAdvice) return;
+            toldGoal = goal; toldAdvice = advice;
+            GameEvents.RaiseObjective(goal, advice);
         }
     }
 }

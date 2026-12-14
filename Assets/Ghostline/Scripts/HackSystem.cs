@@ -7,6 +7,7 @@ namespace Ghostline
     public class HackSystem : MonoBehaviour
     {
         public static HackSystem I;
+        public const string NoRam = "Not enough RAM";
 
         public int maxRam = 10;
         public float ram = 10, regen = 0.65f, range = 26, upload = 0.55f;
@@ -18,13 +19,24 @@ namespace Ghostline
         public bool Vision { get; private set; }
         public float Uploading { get; private set; }     // 0..1 while an exploit is in flight
         public int UploadIndex { get; private set; } = -1;
-        public string Denied { get; private set; }
 
         Hackable uploadTarget;
         float deniedT;
         Camera cam;
 
         void Awake() { I = this; ram = maxRam; }
+
+        // What the HUD was last told, so it only hears about changes.
+        Hackable toldTarget; int toldRam = -1, toldMax;
+        bool toldVision, toldHijack;
+
+        void LateUpdate()
+        {
+            int chips = Mathf.FloorToInt(ram + 0.001f);
+            if (chips != toldRam || maxRam != toldMax) GameEvents.RaiseRam(toldRam = chips, toldMax = maxRam);
+            if (Target != toldTarget) GameEvents.RaiseAim(toldTarget = Target);
+            if (Vision != toldVision || Hijacked != toldHijack) GameEvents.RaiseView(toldVision = Vision, toldHijack = Hijacked);
+        }
 
         public Vector3 Eye => Hijack ? Hijack.Lens.position + Hijack.Lens.forward * 0.2f : GameManager.I.player.HeadPos;
 
@@ -34,7 +46,7 @@ namespace Ghostline
             if (!cam) cam = gm.cam.Cam;
             if (!gm.Live) { Target = null; return; }
             ram = freeHacks ? maxRam : Mathf.Min(maxRam, ram + regen * Time.deltaTime);
-            if (deniedT > 0 && (deniedT -= Time.deltaTime) <= 0) Denied = null;
+            if (deniedT > 0 && (deniedT -= Time.deltaTime) <= 0) GameEvents.RaiseDenied(null);
             if (!gm.Playing) { Target = null; return; }
 
             if (GameInput.Down(GameInput.Key.Vision)) { Vision = !Vision; Sfx.Play(Vision ? "visionOn" : "visionOff", 0.4f); }
@@ -61,7 +73,7 @@ namespace Ghostline
         {
             var o = t.options[i];
             string why = o.blocked();
-            if (why == null && !CanPay(o)) why = "Not enough RAM";
+            if (why == null && !CanPay(o)) why = NoRam;
             if (why != null) { Deny(why); return; }
             if (!freeHacks) ram -= o.cost;
             uploadTarget = t; UploadIndex = i; Uploading = 0;
@@ -81,7 +93,7 @@ namespace Ghostline
             o.run();
         }
 
-        void Deny(string why) { Denied = why; deniedT = 1.6f; Sfx.Play("deny", 0.5f); }
+        void Deny(string why) { GameEvents.RaiseDenied(why); deniedT = 1.6f; Sfx.Play("deny", 0.5f); }
 
         bool OnScreen(Vector3 p, out Vector2 offset)
         {

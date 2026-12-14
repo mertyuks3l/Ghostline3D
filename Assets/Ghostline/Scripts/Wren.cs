@@ -106,7 +106,7 @@ namespace Ghostline
                 else if (was == Alarm.Level.Caution && lv == Alarm.Level.Calm && !gm.targetDown) React("calm", 40);
                 was = lv;
             }
-            if (gm.player.Health01 < 0.4f) React("hurt", 30);
+            if (gm.player.Health.Part < 0.4f) React("hurt", 30);
             if (HackSystem.I.ram < 1.5f && lv != Alarm.Level.Combat) React("ram", 75);
             bool still = gm.Playing && lv == Alarm.Level.Calm && gm.player.Speed < 0.2f && !HackSystem.I.Hijacked && GameInput.Look.sqrMagnitude < 0.01f;
             idle = still ? idle + Time.deltaTime : 0;
