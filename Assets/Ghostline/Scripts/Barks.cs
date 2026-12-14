@@ -23,6 +23,8 @@ namespace Ghostline
         class Mouth { public AudioSource src; public AudioLowPassFilter wall; public Transform who; public float height, gain, open = 1; }
 
         const float Reach = 24;
+        /// Somebody is talking within earshot: the music makes room.
+        public static bool Talking { get { if (I && !I.held) foreach (var m in I.mouths) if (m.src.isPlaying) return true; return false; } }
         static Barks I;
         static readonly Dictionary<string, AudioClip[]> clips = new();
         static readonly Dictionary<string, AudioClip> lastPick = new();
@@ -44,8 +46,9 @@ namespace Ghostline
                 var go = new GameObject("Mouth"); go.transform.SetParent(transform);
                 var a = go.AddComponent<AudioSource>();
                 a.playOnAwake = false; a.spatialBlend = 1; a.spread = 25; a.dopplerLevel = 0;
-                a.rolloffMode = AudioRolloffMode.Linear; a.minDistance = 3; a.maxDistance = Reach + 6;
+                a.rolloffMode = AudioRolloffMode.Linear; a.minDistance = 7; a.maxDistance = Reach + 16;
                 mouths.Add(new Mouth { src = a, wall = go.AddComponent<AudioLowPassFilter>() });
+                go.AddComponent<VoiceBoost>();
             }
         }
 
@@ -92,7 +95,7 @@ namespace Ghostline
             lastPick[key] = c;
             I.readyAt[key] = Time.time + cooldown;
             m.src.Stop();
-            m.who = who; m.height = height; m.gain = moment == "idle" ? 0.7f : 1; m.open = Clear(m) ? 1 : 0;
+            m.who = who; m.height = height; m.gain = moment == "idle" ? 0.85f : 1; m.open = Clear(m) ? 1 : 0;
             m.src.clip = c; m.src.pitch = pitch;
             I.Place(m);
             m.src.Play();
@@ -105,8 +108,8 @@ namespace Ghostline
         void Place(Mouth m)
         {
             m.src.transform.position = m.who.position + Vector3.up * m.height;
-            m.wall.cutoffFrequency = Mathf.Lerp(1100, 22000, m.open * m.open);
-            m.src.volume = m.gain * Mathf.Lerp(0.6f, 1, m.open) * (Wren.I && Wren.I.Speaking ? 0.65f : 1);
+            m.wall.cutoffFrequency = Mathf.Lerp(1900, 22000, m.open * m.open);
+            m.src.volume = m.gain * Mathf.Lerp(0.75f, 1, m.open) * (Wren.I && Wren.I.Speaking ? 0.65f : 1);
         }
 
         void Update()

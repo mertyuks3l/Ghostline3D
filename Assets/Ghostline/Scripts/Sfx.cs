@@ -134,7 +134,7 @@ namespace Ghostline
         {
             var lv = Alarm.I.level; var ph = GameManager.I.phase;
             bool over = ph is GameManager.Phase.Dead or GameManager.Phase.Won;
-            float dt = Time.unscaledDeltaTime * 0.8f, duck = Wren.I.Speaking ? 0.45f : 1;     // make room for the voice
+            float dt = Time.unscaledDeltaTime * 0.8f, duck = Wren.I.Speaking ? 0.45f : Barks.Talking ? 0.55f : 1;     // make room for voices
             calm.volume = Mathf.MoveTowards(calm.volume, (over ? 0.12f : 0.34f) * duck, dt);
             tense.volume = Mathf.MoveTowards(tense.volume, (over ? 0 : lv == Alarm.Level.Combat ? 0.42f : lv == Alarm.Level.Caution ? 0.12f : 0) * duck, dt);
         }

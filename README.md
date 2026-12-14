@@ -32,7 +32,7 @@ Get the Windows or Linux version from the [latest release](https://github.com/me
 
 ## Debug menu
 
-Press F1 at any time to change the game while you play: 82 values for the player, hacking, guards, robots, drones, the alarm, the target and the view. Changed values turn yellow and each has its own Reset button.
+Press F1 at any time to change the game while you play: 83 values for the player, hacking, guards, robots, drones, the alarm, the target and the view. Changed values turn yellow and each has its own Reset button.
 
 - The game freezes while the menu is open, unless you tick **Keep the game running**.
 - Changes stay when you die or restart, but are gone when you close the game. Press **Save** to keep them and **Load** to bring them back.

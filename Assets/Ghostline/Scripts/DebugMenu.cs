@@ -167,6 +167,7 @@ namespace Ghostline
             Num("Mordane", "Notices you (speed)", 0, 4, 0.05f, () => ceo.noticeSpeed, v => ceo.noticeSpeed = v);
 
             Num("View", "Game speed", 0.1f, 3, 0.05f, () => gm.speed, v => { gm.speed = v; gm.Sync(); });
+            All("View", "Voices: guards and Mordane (x)", 0, 5, 0.1f, Every<VoiceBoost>(), b => b.loudness, (b, v) => b.loudness = v);
             Num("View", "Camera distance", 0.8f, 10, 0.1f, () => cam.distance, v => cam.distance = v);
             Num("View", "Camera to the side", -1.5f, 1.5f, 0.05f, () => cam.shoulder, v => cam.shoulder = v);
             Num("View", "Field of view", 30, 110, 1, () => cam.fov, v => cam.fov = v);
