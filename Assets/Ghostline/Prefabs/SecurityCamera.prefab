@@ -409,4 +409,6 @@ MonoBehaviour:
   viewDistance: 11
   viewAngle: 46
   pitch: 26
+  noticeSpeed: 0.55
+  loopTime: 25
   suspicion: 0

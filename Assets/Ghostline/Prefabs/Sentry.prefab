@@ -967,17 +967,7 @@ MonoBehaviour:
   cone: {fileID: 6206612668672372740}
   eye: {fileID: 4069581267074354504}
   muzzle: {fileID: 4468983801065845701}
-  viewDistance: 12
-  viewAngle: 70
-  patrolSpeed: 1.1
-  alertSpeed: 1.6
-  chaseSpeed: 2.5
-  holdRange: 10
-  damage: 5
-  shotGap: 0.1
-  burstPause: 1.3
-  windup: 0.9
-  burst: 7
+  data: {fileID: 11400000, guid: 642df7477c376f54184c9fd848119d9b, type: 2}
 --- !u!114 &8681742926154915541
 MonoBehaviour:
   m_ObjectHideFlags: 0

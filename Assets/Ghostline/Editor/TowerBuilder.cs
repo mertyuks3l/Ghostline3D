@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using Unity.AI.Navigation;
+using Unity.Cinemachine;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace Ghostline.EditorTools
     {
         const string Dir = "Assets/Ghostline/", Gen = Dir + "Generated/", ScenePath = Dir + "Scenes/MordaneTower.unity";
         const float Cell = 2, FloorGap = 60, WallH = 4;
+        const float DeckH = 0.6f, DeckW = 3.4f, RampL = 2.4f;      // the Platform model, see ArtSource/build_models.py
 
         static readonly Dictionary<string, Material> mats = new();
         static readonly Dictionary<string, GameObject> models = new(), prefabs = new();
@@ -29,7 +31,7 @@ namespace Ghostline.EditorTools
         [MenuItem("Ghostline/Build everything")]
         public static void BuildAll()
         {
-            foreach (var d in new[] { "Materials", "Generated", "Prefabs", "Scenes" }) Directory.CreateDirectory(Dir + d);
+            foreach (var d in new[] { "Materials", "Generated", "Prefabs", "Scenes", "Data", "Animation" }) Directory.CreateDirectory(Dir + d);
             AssetDatabase.Refresh();
             SetupLayers();
             SetupRendering();
@@ -51,9 +53,9 @@ namespace Ghostline.EditorTools
         public static void BuildBoth() { BuildLinux(); BuildWindows(); }
 
         /// The same game plus the playtest bot: Ghostline.exe -ghostlineBot CarefulChair. Not for players.
-        public static void BuildBot(string exe) => BuildTo(exe, "GHOSTLINE_BOT");
+        public static void BuildBot(string exe, bool profile = false) => BuildTo(exe, profile ? BuildOptions.Development : BuildOptions.None, "GHOSTLINE_BOT");
 
-        static void BuildTo(string exe, params string[] defines)
+        static void BuildTo(string exe, BuildOptions options = BuildOptions.None, params string[] defines)
         {
             var target = exe.EndsWith(".x86_64") ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64;
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
@@ -65,7 +67,7 @@ namespace Ghostline.EditorTools
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Ghostline/Scenes/MordaneTower.unity" }, locationPathName = exe, extraScriptingDefines = defines,
-                target = target, options = BuildOptions.None
+                target = target, options = options
             });
             var s = report.summary;
             Debug.Log($"[BUILD] {exe} {s.result} errors={s.totalErrors} warnings={s.totalWarnings} size={s.totalSize / 1048576} MB in {s.totalTime.TotalSeconds:0}s");
@@ -81,7 +83,7 @@ namespace Ghostline.EditorTools
             var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
             var l = so.FindProperty("layers");
             void Set(int i, string n) => l.GetArrayElementAtIndex(i).stringValue = n;
-            Set(Layers.Player, "Player"); Set(Layers.Enemy, "Enemy"); Set(Layers.Glass, "Glass"); Set(Layers.Door, "Door"); Set(Layers.Device, "Device");
+            Set(Layers.Player, "Player"); Set(Layers.Enemy, "Enemy"); Set(Layers.Glass, "Glass"); Set(Layers.Door, "Door"); Set(Layers.Device, "Device"); Set(Layers.Prop, "Prop");
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -119,7 +121,9 @@ namespace Ghostline.EditorTools
                 if (alpha < 1)
                 {
                     m.SetFloat("_Surface", 1); m.SetOverrideTag("RenderType", "Transparent");
-                    m.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha); m.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); m.SetInt("_ZWrite", 0);
+                    // exactly what URP itself writes for transparent materials. Plain SrcAlpha here made builds crash while quitting (Direct3D 12)
+                    m.SetFloat("_SrcBlend", (int)BlendMode.One); m.SetFloat("_SrcBlendAlpha", (int)BlendMode.One); m.EnableKeyword("_ALPHAPREMULTIPLY_ON");
+                    m.SetFloat("_DstBlend", (int)BlendMode.OneMinusSrcAlpha); m.SetFloat("_DstBlendAlpha", (int)BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0);
                     m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent;
                 }
                 EditorUtility.SetDirty(m);
@@ -347,13 +351,47 @@ namespace Ghostline.EditorTools
             l.type = LightType.Point; l.color = c; l.intensity = intensity; l.range = range; l.shadows = LightShadows.None;
         }
 
+        /// The numbers of the game, as assets. Made once with sensible values and never overwritten:
+        /// after that they belong to whoever tunes them in the Inspector.
+        static T Data<T>(string name, Action<T> first = null) where T : ScriptableObject
+        {
+            string path = Dir + "Data/" + name + ".asset";
+            var d = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (d) return d;
+            d = ScriptableObject.CreateInstance<T>(); first?.Invoke(d);
+            AssetDatabase.CreateAsset(d, path);
+            return d;
+        }
+
+        static HumanRig Animate(GameObject g)
+        {
+            var a = g.AddComponent<Animator>();
+            a.runtimeAnimatorController = people; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+            var rig = g.AddComponent<HumanRig>(); rig.hand = Find(g, "ForeR");
+            return rig;
+        }
+
+        static RuntimeAnimatorController people;
+
         static void MakePrefabs()
         {
             prefabs.Clear();
+            people = AnimationBuilder.Build(Dir + "Animation/", models["Guard"]);
+            var guardStats = Data<EnemyStats>("Guard stats");
+            var mechStats = Data<EnemyStats>("Walker mech stats", s =>
+            {
+                s.viewDistance = 12; s.viewAngle = 70; s.patrolSpeed = 1.1f; s.alertSpeed = 1.6f; s.chaseSpeed = 2.5f; s.holdRange = 10;
+                s.damage = 5; s.shotGap = 0.1f; s.burst = 7; s.burstPause = 1.3f; s.windup = 0.9f; s.downTime = 14;
+            });
+            var droneStats = Data<EnemyStats>("Drone stats", s =>
+            {
+                s.viewDistance = 8.5f; s.viewAngle = 62; s.patrolSpeed = 1.9f; s.alertSpeed = 3; s.chaseSpeed = 5.4f; s.holdRange = 5;
+                s.damage = 6; s.shotGap = 0.5f; s.burst = 2; s.burstPause = 1.1f; s.windup = 0.6f; s.downTime = 16;
+            });
 
             var g = new GameObject("Player"); Rigged("Player", g.transform);
-            var cc = g.AddComponent<CharacterController>(); cc.height = 1.75f; cc.radius = 0.28f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.2f; cc.skinWidth = 0.03f;
-            var pl = g.AddComponent<Player>(); pl.rig = g.AddComponent<HumanRig>();
+            var cc = g.AddComponent<CharacterController>(); cc.height = 1.75f; cc.radius = 0.28f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.2f; cc.skinWidth = 0.03f; cc.slopeLimit = 40;
+            var pl = g.AddComponent<Player>(); pl.data = Data<PlayerStats>("Player stats"); pl.rig = Animate(g);
             Glimmer(g.transform, new Vector3(0, 1.4f, 0.5f), Hex("#22e6ff"), 0.5f, 3);
             Glimmer(g.transform, new Vector3(0.3f, 2.0f, -1.1f), Hex("#a9b6ff"), 1.3f, 2.6f);     // rim light, keeps the player readable in the dark
             SetLayer(g, Layers.Player); Save(g);
@@ -365,8 +403,8 @@ namespace Ghostline.EditorTools
                 g = new GameObject(n); Rigged(n, g.transform);
                 Agent(g, 0.35f, 10, 420);
                 cap = g.AddComponent<CapsuleCollider>(); cap.height = 1.8f; cap.radius = 0.3f; cap.center = Vector3.up * 0.9f;
-                e = g.AddComponent<Enemy>(); e.kind = Enemy.Kind.Guard; e.displayName = who;
-                Glimmer(g.transform, new Vector3(-0.5f, 1.9f, 1.1f), Hex("#c9d6ff"), 1.1f, 2.4f); e.rig = g.AddComponent<HumanRig>();
+                e = g.AddComponent<Enemy>(); e.kind = Enemy.Kind.Guard; e.displayName = who; e.data = guardStats;
+                Glimmer(g.transform, new Vector3(-0.5f, 1.9f, 1.1f), Hex("#c9d6ff"), 1.1f, 2.4f); e.rig = Animate(g);
                 e.eye = New("Eye", g.transform, new Vector3(0, 1.62f, 0.1f)).transform; e.muzzle = New("Muzzle", g.transform, new Vector3(0.22f, 1.4f, 0.95f)).transform;
                 e.cone = Cone(g.transform, g.transform);
                 SetLayer(g, Layers.Enemy); Save(g);
@@ -376,7 +414,7 @@ namespace Ghostline.EditorTools
             Agent(g, 0.5f, 5, 160);
             cap = g.AddComponent<CapsuleCollider>(); cap.height = 1.6f; cap.radius = 0.55f; cap.center = Vector3.up * 0.8f;
             e = g.AddComponent<Enemy>(); e.kind = Enemy.Kind.Sentry; e.machine = g.AddComponent<MachineRig>();
-            e.viewDistance = 12; e.viewAngle = 70; e.patrolSpeed = 1.1f; e.alertSpeed = 1.6f; e.chaseSpeed = 2.5f; e.holdRange = 10; e.damage = 5; e.shotGap = 0.1f; e.burst = 7; e.burstPause = 1.3f; e.windup = 0.9f;
+            e.data = mechStats;
             e.eye = New("Eye", g.transform, new Vector3(0, 1.44f, 0.4f)).transform;
             e.muzzle = New("Muzzle", Find(g, "Turret"), new Vector3(0.5f, 0.23f, 0.75f)).transform;
             e.cone = Cone(g.transform, g.transform);
@@ -386,7 +424,7 @@ namespace Ghostline.EditorTools
             g = new GameObject("Drone"); Rigged("Drone", g.transform);
             Agent(g, 0.35f, 6, 220);
             e = g.AddComponent<Enemy>(); e.kind = Enemy.Kind.Drone; e.machine = g.AddComponent<MachineRig>(); e.machine.drone = true;
-            e.viewDistance = 8.5f; e.viewAngle = 62; e.patrolSpeed = 1.9f; e.alertSpeed = 3; e.chaseSpeed = 5.4f; e.holdRange = 5; e.damage = 6; e.shotGap = 0.5f; e.burst = 2; e.burstPause = 1.1f; e.windup = 0.6f;
+            e.data = droneStats;
             var body = Find(g, "Body");
             e.eye = New("Eye", body, new Vector3(0, -0.05f, 0.3f)).transform; e.muzzle = New("Muzzle", body, new Vector3(0, -0.17f, 0.35f)).transform;
             e.cone = Cone(g.transform, g.transform);
@@ -397,7 +435,7 @@ namespace Ghostline.EditorTools
             g = new GameObject("CEO"); Rigged("CEO", g.transform);
             Agent(g, 0.32f, 8, 300);
             cap = g.AddComponent<CapsuleCollider>(); cap.height = 1.8f; cap.radius = 0.28f; cap.center = Vector3.up * 0.9f;
-            var ceo = g.AddComponent<Ceo>(); ceo.rig = g.AddComponent<HumanRig>(); ceo.rig.seatDrop = 0.31f;
+            var ceo = g.AddComponent<Ceo>(); ceo.rig = Animate(g);
             ceo.eye = New("Eye", g.transform, new Vector3(0, 1.62f, 0.1f)).transform;
             SetLayer(g, Layers.Enemy); Save(g);
 
@@ -433,6 +471,13 @@ namespace Ghostline.EditorTools
                 if (n == "Vending") Glimmer(g.transform, new Vector3(0, 1.4f, 0.9f), Hex("#ff2a9d"), 2.5f, 4.5f);
                 Save(g);
             }
+
+            g = new GameObject("Can"); Model("Can", g.transform);
+            cap = g.AddComponent<CapsuleCollider>(); cap.radius = 0.045f; cap.height = 0.15f;
+            var rb = g.AddComponent<Rigidbody>(); rb.mass = 0.3f; rb.angularDamping = 0.6f;
+            rb.interpolation = RigidbodyInterpolation.Interpolate; rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;   // fast and small: must not pass through walls
+            g.AddComponent<Throwable>();
+            SetLayer(g, Layers.Prop); Save(g);
 
             g = new GameObject("FuseBox"); Model("FuseBox", g.transform); g.AddComponent<FuseBox>(); Save(g);
 
@@ -598,6 +643,23 @@ namespace Ghostline.EditorTools
                 if (a[0] is "Planter") size.z = 0.6f;
                 Solid(solids, pos + Quaternion.Euler(0, yaw, 0) * center, size, yaw);
             }
+            // walk-over platforms: a deck with a ramp at each end, sized like the Blender model
+            foreach (var s in spec.platforms)
+            {
+                var a = s.Split(' '); var pos = P(F(a[0]), F(a[1])); float yaw = F(a[2]);
+                Static("Platform", statics, pos, yaw);
+                var turn = Quaternion.Euler(0, yaw, 0);
+                Solid(solids, pos + Vector3.up * (DeckH / 2), new Vector3(DeckW, DeckH, RampL), yaw);
+                float slope = Mathf.Atan2(DeckH, RampL), along = Mathf.Sqrt(RampL * RampL + DeckH * DeckH);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    // a thin tilted box whose top face runs from the floor to the edge of the deck
+                    var tilt = turn * Quaternion.Euler(side * slope * Mathf.Rad2Deg, 0, 0);
+                    var r = New("Ramp", solids, pos + turn * new Vector3(0, DeckH / 2, side * RampL) - tilt * Vector3.up * 0.1f);
+                    r.transform.localRotation = tilt;
+                    r.AddComponent<BoxCollider>().size = new Vector3(DeckW, 0.2f, along);
+                }
+            }
             foreach (var s in spec.colliderless) { var a = s.Split(' '); Static(a[0], statics, P(F(a[1]), F(a[2]), F(a[4])), F(a[3])); }
 
             GameObject Put(string prefab, float c, float z, float yaw, float y = 0)
@@ -609,6 +671,13 @@ namespace Ghostline.EditorTools
 
             foreach (var s in spec.cams) { var a = s.Split(' '); Put("SecurityCamera", F(a[0]), F(a[1]), F(a[2]), 3.25f).GetComponent<SecurityCam>().sweep = F(a[3]); }
             foreach (var s in spec.noise) { var a = s.Split(' '); Put(a[0], F(a[1]), F(a[2]), F(a[3])); }
+            Physics.SyncTransforms();
+            foreach (var s in spec.cans)       // stands on whatever is there: the floor, a desk, a crate
+            {
+                var a = s.Split(' '); var at = t.position + P(F(a[0]), F(a[1]), 2.6f);
+                float top = Physics.Raycast(at, Vector3.down, out var hit, 3, 1) ? hit.point.y - t.position.y : 0;
+                Put("Can", F(a[0]), F(a[1]), 0, top + 0.08f);
+            }
             foreach (var s in spec.fuses)
             {
                 var a = s.Split(' ');
@@ -651,7 +720,7 @@ namespace Ghostline.EditorTools
 
             var gmGo = new GameObject("Game");
             var gm = gmGo.AddComponent<GameManager>();
-            gmGo.AddComponent<Alarm>(); gmGo.AddComponent<HackSystem>(); gmGo.AddComponent<Sfx>();
+            gmGo.AddComponent<Alarm>().data = Data<AlarmRules>("Alarm rules"); gmGo.AddComponent<HackSystem>(); gmGo.AddComponent<Sfx>();
             var fx = gmGo.AddComponent<Fx>(); fx.glow = mats["Glow"]; fx.sparks = Sparks(gmGo.transform, default, 0, Hex("#9fe8ff"));
 
             gm.floors = new FloorMap[3]; gm.spawns = new Transform[3];
@@ -671,7 +740,7 @@ namespace Ghostline.EditorTools
             var cam = camGo.AddComponent<Camera>(); cam.nearClipPlane = 0.06f; cam.farClipPlane = 420; cam.fieldOfView = 60;
             camGo.AddComponent<AudioListener>();
             var cd = camGo.AddComponent<UniversalAdditionalCameraData>(); cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            gm.cam = camGo.AddComponent<PlayerCamera>();
+            gm.cam = Cameras(camGo);
             gm.titleView = New("Title view", world, new Vector3(5.5f, 1.5f, -0.6f)).transform;
             gm.titleView.localRotation = Quaternion.Euler(-17, 38, 0);
 
@@ -685,6 +754,7 @@ namespace Ghostline.EditorTools
             nav.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
             nav.layerMask = (1 << 0) | (1 << Layers.Glass);
             nav.overrideVoxelSize = true; nav.voxelSize = 0.1f;
+            nav.buildHeightMesh = true;      // feet follow the ramps exactly instead of the simplified NavMesh
             Physics.SyncTransforms();
             nav.BuildNavMesh();
             AssetDatabase.DeleteAsset(Gen + "NavMesh.asset");
@@ -695,6 +765,42 @@ namespace Ghostline.EditorTools
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("[Ghostline] Tower built");
+        }
+
+        /// One real camera, and three Cinemachine cameras that take turns telling it where to be.
+        static PlayerCamera Cameras(GameObject real)
+        {
+            var brain = real.AddComponent<CinemachineBrain>();
+            brain.UpdateMethod = CinemachineBrain.UpdateMethods.LateUpdate;
+            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0);
+            var pc = real.AddComponent<PlayerCamera>();
+            var root = new GameObject("Cameras").transform;
+            pc.pivot = New("Camera pivot", root).transform;
+
+            CinemachineCamera Cm(string name, float fov)
+            {
+                var c = New(name, root).AddComponent<CinemachineCamera>();
+                c.Lens.FieldOfView = fov; c.Lens.NearClipPlane = 0.06f; c.Lens.FarClipPlane = 420;
+                return c;
+            }
+            pc.titleCam = Cm("Title camera", 58);
+            pc.lensCam = Cm("Security camera view", 72);
+            pc.shoulderCam = Cm("Shoulder camera", 60);
+            pc.shoulderCam.Follow = pc.pivot;
+            pc.follow = pc.shoulderCam.gameObject.AddComponent<CinemachineThirdPersonFollow>();
+            pc.follow.Damping = Vector3.zero; pc.follow.VerticalArmLength = 0; pc.follow.CameraSide = 1;
+            pc.follow.ShoulderOffset = new Vector3(pc.shoulder, 0, 0); pc.follow.CameraDistance = pc.distance;
+            pc.follow.AvoidObstacles = new CinemachineThirdPersonFollow.ObstacleSettings
+            {
+                Enabled = true, CollisionFilter = Layers.CameraBlock, IgnoreTag = "", CameraRadius = 0.2f, DampingIntoCollision = 0, DampingFromCollision = 0.4f
+            };
+            var ears = pc.shoulderCam.gameObject.AddComponent<CinemachineImpulseListener>();       // feels the shakes
+            ears.ChannelMask = 1; ears.Gain = 1; ears.Use2DDistance = false; ears.UseCameraSpace = true;
+            pc.impulse = real.AddComponent<CinemachineImpulseSource>();
+            pc.impulse.ImpulseDefinition.ImpulseType = CinemachineImpulseDefinition.ImpulseTypes.Uniform;
+            pc.impulse.ImpulseDefinition.ImpulseShape = CinemachineImpulseDefinition.ImpulseShapes.Rumble;
+            pc.impulse.ImpulseDefinition.ImpulseDuration = 0.3f;
+            return pc;
         }
 
         /// The one-of-a-kind objects: terminals, lifts, the CEO, his accidents, the way out.

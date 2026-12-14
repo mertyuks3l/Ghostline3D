@@ -290,6 +290,7 @@ GameObject:
   - component: {fileID: 4900833906760459643}
   - component: {fileID: 9014738175764924898}
   - component: {fileID: 815575582543803335}
+  - component: {fileID: 6381160242719679147}
   - component: {fileID: 9111951844192154073}
   m_Layer: 9
   m_Name: CEO
@@ -376,6 +377,32 @@ MonoBehaviour:
   panicRoom: {x: 0, y: 0, z: 0}
   rig: {fileID: 9111951844192154073}
   eye: {fileID: 5804175748118182152}
+  walkSpeed: 1.45
+  panicSpeed: 4.2
+  stopTime: 1
+  noticeSpeed: 0.9
+--- !u!95 &6381160242719679147
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4452400374630188781}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: da3e426bb63ba6c49a4a104e936b91d9, type: 2}
+  m_CullingMode: 1
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!114 &9111951844192154073
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -388,13 +415,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c777cc26206b914fb1f6e95b2d446d2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Ghostline.HumanRig
+  hand: {fileID: 5223995990989284915}
   speed: 0
+  rise: 0
   crouch: 0
   low: 0
+  airborne: 0
+  holding: 0
   aim: 0
-  lookPitch: 0
   pose: 0
-  seatDrop: 0.31
 --- !u!1 &4476091992295608074
 GameObject:
   m_ObjectHideFlags: 0
