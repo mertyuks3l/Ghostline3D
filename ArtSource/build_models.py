@@ -367,6 +367,27 @@ def facade(name, w, d, h, seed):
 facade("FacadeA", 52, 24, 55, 5)
 facade("FacadeB", 52, 32, 55, 9)
 
+# A walk-over platform: one deck with a ramp at each end. TowerBuilder gives it matching box colliders,
+# so these numbers are a contract: deck 2.4 long and 0.6 high, each ramp 2.4 long, 3.4 wide.
+n = Node("Platform")
+n.box((0, 0, 0.29), (3.4, 2.4, 0.58), "Panel").box((0, 0, 0.59), (3.2, 2.4, 0.02), "Floor")
+for s in (-1, 1):
+    a = math.degrees(math.atan2(0.6, 2.4)) * s
+    n.box((0, s * 2.4, 0.6 / 2 - 0.05), (3.4, math.hypot(2.4, 0.6), 0.1), "Metal", rot=(-a, 0, 0))
+    for k in range(5):
+        f = (k + 0.5) / 5
+        n.box((0, s * (1.2 + 2.4 * f), 0.6 * (1 - f) + 0.004), (3.0, 0.07, 0.02), "Hazard" if k in (0, 4) else "Dark", rot=(-a, 0, 0))
+    for x in (-1.72, 1.72):
+        n.box((x, s * 2.4, 0.3), (0.06, math.hypot(2.4, 0.6), 0.06), "NAmber", rot=(-a, 0, 0))
+        n.box((s * 1.72, 0, 0.6), (0.06, 2.4, 0.06), "NAmber")
+model("Platform", n)
+
+# Something to throw: small enough to hold, bright enough to spot on the floor.
+n = Node("Can")
+n.cyl((0, 0, 0), 0.04, 0.04, 0.12, "Crimson", 8).cyl((0, 0, 0.066), 0.04, 0.03, 0.014, "Chrome", 8).cyl((0, 0, -0.066), 0.03, 0.04, 0.014, "Chrome", 8)
+n.cyl((0, 0, 0.012), 0.0415, 0.0415, 0.03, "NCyan", 8)
+model("Can", n)
+
 def sign(key, text, size, m_, backing=True):
     cu = bpy.data.curves.new("txt", "FONT"); cu.body = text; cu.size = size; cu.extrude = size * 0.05
     cu.align_x = "CENTER"; cu.align_y = "CENTER"; cu.resolution_u = 2
@@ -390,6 +411,9 @@ for key, text, size, m_ in (
     sign(key, text, size, m_, key != "Mordane")
 
 # --------------------------------------------------------------------- export
+# "-- --export Can Platform" writes only those two.
+only = sys.argv[sys.argv.index("--export") + 1:] if "--export" in sys.argv else []
+
 def export():
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.update()
@@ -400,6 +424,7 @@ def export():
     for name, objs in MODELS.items():
         for o, n in zip(objs, nodes[name]): o.name = name + "__" + n
     for name, objs in MODELS.items():
+        if only and name not in only: continue
         # The exporter's axis baking breaks nested children, so parts go out flat, each at its
         # own pivot. TowerBuilder.Reparent puts the joint hierarchy back together in Unity.
         tree = [(o, o.parent, o.location.copy(), o.matrix_world.translation.copy()) for o in objs]
