@@ -20,6 +20,7 @@ namespace Ghostline
 
         Player P => GameManager.I.player;
         GameManager G => GameManager.I;
+        BreachView Breaching => Hud.I.GetComponent<BreachPanel>().View;
 
         void Log(string s) { step = s; Debug.Log("[BOT " + G.missionTime.ToString("0.0") + "s] " + s); }
 
@@ -130,7 +131,7 @@ namespace Ghostline
             foreach (var h in Hackable.All)
             {
                 Vector3 eye, fwd; float range, half;
-                if (h is Enemy e) { if (e.state == Enemy.State.Disabled) continue; eye = e.eye.position; fwd = e.transform.forward; range = e.viewDistance + 0.5f; half = e.viewAngle / 2 + 6; }
+                if (h is Enemy e) { if (e.state == Enemy.State.Disabled) continue; eye = e.eye.position; fwd = e.transform.forward; range = e.Stats.viewDistance + 0.5f; half = e.Stats.viewAngle / 2 + 6; }
                 else if (h is SecurityCam c) { if (c.Looped) continue; eye = c.head.position; fwd = c.head.forward; range = c.viewDistance + 0.5f; half = c.viewAngle / 2 + 5; }
                 else continue;
                 Vector3 to = chest - eye; to.y = 0; fwd.y = 0;
@@ -191,15 +192,15 @@ namespace Ghostline
             var term = FindObjectsByType<Terminal>(FindObjectsSortMode.None).First(x => x.effect == e);
             yield return Walk(term.transform.position + term.transform.forward * 1.0f, 0.5f);
             if (failed) yield break;
-            while (P.Focus as Object != term && !failed && G.phase != GameManager.Phase.Dead) { Log("waiting for prompt, focus=" + P.FocusPrompt); yield return new WaitForSeconds(0.5f); if (G.missionTime > 900) failed = true; }
+            while (P.Hands.Focus as Object != term && !failed && G.phase != GameManager.Phase.Dead) { Log("waiting for prompt, focus=" + P.Hands.Prompt); yield return new WaitForSeconds(0.5f); if (G.missionTime > 900) failed = true; }
             if (careful) yield return Quiet(term.transform.position, 7, 30);
             GameInput.Press(GameInput.Key.Interact);
             yield return null; yield return null; yield return null;
-            Log($"opened with E: trace {Hud.I.Breach.Trace * 100:0.0}% (a wrongly counted press would add 14%)");
+            Log($"opened with E: trace {Breaching.Trace * 100:0.0}% (a wrongly counted press would add 14%)");
             float t = 0;
             while (G.phase == GameManager.Phase.Breach && t < 40)
             {
-                if (Mathf.Abs(Hud.I.Breach.Offset) < Hud.I.Breach.HalfGap * 0.5f) { GameInput.Press(GameInput.Key.Interact); yield return null; }
+                if (Mathf.Abs(Breaching.Offset) < Breaching.HalfGap * 0.5f) { GameInput.Press(GameInput.Key.Interact); yield return null; }
                 t += Time.deltaTime;
                 yield return null;
             }
@@ -216,7 +217,7 @@ namespace Ghostline
             float t = 0;
             while (G.floor == from && t < 90)
             {
-                if (G.Playing && P.FocusOk && P.Focus is Elevator) GameInput.Press(GameInput.Key.Interact);
+                if (G.Playing && P.Hands.PromptOk && P.Hands.Focus is Elevator) GameInput.Press(GameInput.Key.Interact);
                 if (G.phase == GameManager.Phase.Dead) break;
                 if (careful && G.Playing && G.floor == from && Vector3.Distance(P.transform.position, FindAnyObjectByType<Elevator>().Point) > 1.2f) yield return Walk(FindAnyObjectByType<Elevator>().Point, 0.7f);
                 t += Time.deltaTime; yield return null;
@@ -233,7 +234,7 @@ namespace Ghostline
             return FindObjectsByType<Door>(FindObjectsSortMode.None).OrderBy(d => (d.transform.position - p).sqrMagnitude).First();
         }
 
-        void StartGame() { if (G.phase == GameManager.Phase.Title) { var m = typeof(Hud).GetMethod("HideMenu", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance); m.Invoke(Hud.I, null); G.Begin(true); } }
+        void StartGame() { if (G.phase == GameManager.Phase.Title) G.Begin(true); }
 
         // ------------------------------------------------------------------- runs
 
@@ -288,14 +289,14 @@ namespace Ghostline
                 while (!G.targetDown && t < 120 && !failed)
                 {
                     yield return Walk(G.ceo.transform.position, 1.2f, true, 4); if (G.phase == GameManager.Phase.Dead) yield break; failed = false;
-                    if (P.Focus as Object == G.ceo) GameInput.Press(GameInput.Key.Interact);
+                    if (P.Hands.Focus as Object == G.ceo) GameInput.Press(GameInput.Key.Interact);
                     t += 1; yield return null;
                 }
             }
             Log("target down=" + G.targetDown + " by " + G.method);
             if (!G.targetDown) { failed = true; yield break; }
             yield return Walk(Extraction.Find().Value, 3.9f, true);
-            for (int i = 0; i < 200 && G.phase != GameManager.Phase.Won; i++) { if (P.FocusOk) GameInput.Press(GameInput.Key.Interact); yield return null; }
+            for (int i = 0; i < 200 && G.phase != GameManager.Phase.Won; i++) { if (P.Hands.PromptOk) GameInput.Press(GameInput.Key.Interact); yield return null; }
             Log($"END phase={G.phase} time={G.missionTime:0}s seen={G.timesSeen} rank={G.Rank(out _)} defended={defended}");
         }
 
@@ -311,13 +312,13 @@ namespace Ghostline
                 if (G.phase == GameManager.Phase.Won) break;
                 if (G.Playing && G.floor > floor) continue;
                 Log($"lost floor {floor + 1}: phase={G.phase} seen={G.timesSeen} room={(P.Room ? P.Room.label : "?")}");
-                if (G.phase != GameManager.Phase.Dead) { P.Hurt(999, P.transform.position); yield return null; }
+                if (G.phase != GameManager.Phase.Dead) { P.Health.Hurt(999, P.transform.position); yield return null; }
                 deaths++;
                 yield return new WaitForSeconds(1);
                 G.Retry(); yield return null; yield return null;
                 while (!G || !G.Playing) yield return null;
                 yield return new WaitForSeconds(1);
-                Log($"retry put me on floor {G.floor + 1} with clearance {G.clearance}, health {P.health}/{P.maxHealth}");
+                Log($"retry put me on floor {G.floor + 1} with clearance {G.clearance}, health {P.Health.Now}/{P.Health.Max}");
             }
             finished = true;
             Log($"deaths={deaths} " + (G.phase == GameManager.Phase.Won ? "RUN PASSED" : "RUN FAILED"));
@@ -350,7 +351,7 @@ namespace Ghostline
 
         IEnumerator Vents()
         {
-            StartGame(); yield return null;
+            yield return null; StartGame(); yield return null;
             yield return Vent(5.4f, 13.5f, 6.6f, 13.5f);
             G.Travel(1); yield return new WaitForSeconds(2.5f);
             yield return Vent(8.4f, 2.5f, 9.6f, 2.5f);
@@ -358,6 +359,7 @@ namespace Ghostline
             yield return Vent(24.5f, 5.4f, 24.5f, 6.4f);
             yield return Vent(12.4f, 1.5f, 13.6f, 1.5f);
             yield return Vent(1.5f, 11.4f, 1.5f, 12.6f);
+            finished = true;
             Log("RUN vents done");
         }
 
@@ -368,6 +370,7 @@ namespace Ghostline
             GameInput.Simulated = false;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             var kb = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            var mouse = Mouse.current ?? InputSystem.AddDevice<Mouse>();
             IEnumerator Hold(UnityEngine.InputSystem.Key k, float time)
             {
                 InputSystem.QueueStateEvent(kb, new UnityEngine.InputSystem.LowLevel.KeyboardState(k)); yield return new WaitForSecondsRealtime(time);
@@ -385,6 +388,14 @@ namespace Ghostline
             yield return Hold(UnityEngine.InputSystem.Key.Escape, 0.1f); Check("Esc pauses", G.phase == GameManager.Phase.Paused);
             yield return Hold(UnityEngine.InputSystem.Key.F1, 0.1f); Check("F1 opens over the pause page", DebugMenu.Open && G.phase == GameManager.Phase.Paused);
             yield return Hold(UnityEngine.InputSystem.Key.F1, 0.1f); yield return Hold(UnityEngine.InputSystem.Key.Escape, 0.1f); Check("Esc resumes", G.Playing && Time.timeScale == 1);
+            float ground = P.transform.position.y;
+            yield return Hold(UnityEngine.InputSystem.Key.Space, 0.1f); Check("Space jumps", P.Airborne && P.transform.position.y > ground + 0.2f);
+            yield return new WaitForSeconds(1);
+            var can = FindObjectsByType<Throwable>(FindObjectsSortMode.None).OrderBy(x => (x.transform.position - P.transform.position).sqrMagnitude).First();
+            P.Teleport(can.transform.position + Vector3.back * 0.8f, 0); yield return new WaitForSeconds(0.3f);
+            yield return Hold(UnityEngine.InputSystem.Key.E, 0.1f); Check("E picks the can up", P.Hands.Held == can);
+            InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState().WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left)); yield return new WaitForSeconds(0.1f);
+            InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState()); Check("Left click throws it", !P.Hands.Held && can.GetComponent<Rigidbody>().linearVelocity.magnitude > 3);
             finished = true; Log(failed ? "RUN FAILED" : "RUN PASSED");
         }
 

@@ -101,21 +101,25 @@ namespace Ghostline
 
         void List()
         {
-            var gm = GameManager.I; var p = gm.player; var cam = gm.cam; var hs = HackSystem.I; var al = Alarm.I; var ceo = gm.ceo; var br = Hud.I.Breach;
+            var gm = GameManager.I; var p = gm.player; var cam = gm.cam; var hs = HackSystem.I; var al = Alarm.I; var ceo = gm.ceo; var br = GetComponent<BreachPanel>().View; var ps = p.Stats; var rules = al.Rules;
 
             Switch("Player", "Can't be seen", () => p.unseen, v => p.unseen = v);
-            Switch("Player", "Takes no damage", () => p.unhurt, v => p.unhurt = v);
-            Num("Player", "Health", 5, 500, 5, () => p.maxHealth, v => { p.health = v * p.Health01; p.maxHealth = v; });
-            Num("Player", "Walk speed", 0.5f, 10, 0.1f, () => p.walkSpeed, v => p.walkSpeed = v);
-            Num("Player", "Run speed", 0.5f, 15, 0.1f, () => p.sprintSpeed, v => p.sprintSpeed = v);
-            Num("Player", "Crouch speed", 0.5f, 8, 0.1f, () => p.crouchSpeed, v => p.crouchSpeed = v);
-            Num("Player", "Walking is heard from (m)", 0, 30, 0.5f, () => p.walkNoise, v => p.walkNoise = v);
-            Num("Player", "Running is heard from (m)", 0, 30, 0.5f, () => p.runNoise, v => p.runNoise = v);
-            Num("Player", "Visibility when crouched", 0, 1.5f, 0.05f, () => p.crouchExposure, v => p.crouchExposure = v);
-            Num("Player", "Visibility in the dark", 0, 1.5f, 0.05f, () => p.darkExposure, v => p.darkExposure = v);
-            Num("Player", "Visibility when running", 0, 5, 0.1f, () => p.runExposure, v => p.runExposure = v);
-            Num("Player", "Healing starts after (s)", 0, 20, 0.5f, () => p.healDelay, v => p.healDelay = v);
-            Num("Player", "Healing per second", 0, 100, 1, () => p.healRate, v => p.healRate = v);
+            Switch("Player", "Takes no damage", () => p.Health.unhurt, v => p.Health.unhurt = v);
+            Num("Player", "Health", 5, 500, 5, () => ps.maxHealth, v => { float part = p.Health.Part; ps.maxHealth = v; p.Health.Now = v * part; });
+            Num("Player", "Walk speed", 0.5f, 10, 0.1f, () => ps.walkSpeed, v => ps.walkSpeed = v);
+            Num("Player", "Run speed", 0.5f, 15, 0.1f, () => ps.sprintSpeed, v => ps.sprintSpeed = v);
+            Num("Player", "Crouch speed", 0.5f, 8, 0.1f, () => ps.crouchSpeed, v => ps.crouchSpeed = v);
+            Num("Player", "Jump height (m)", 0, 4, 0.1f, () => ps.jumpHeight, v => ps.jumpHeight = v);
+            Num("Player", "Throw speed", 4, 30, 0.5f, () => ps.throwSpeed, v => ps.throwSpeed = v);
+            Num("Player", "Walking is heard from (m)", 0, 30, 0.5f, () => ps.walkNoise, v => ps.walkNoise = v);
+            Num("Player", "Running is heard from (m)", 0, 30, 0.5f, () => ps.runNoise, v => ps.runNoise = v);
+            Num("Player", "Landing is heard from (m)", 0, 30, 0.5f, () => ps.landNoise, v => ps.landNoise = v);
+            All("Player", "Thrown can is heard from (m)", 0, 40, 1, Every<Throwable>(), c => c.noise, (c, v) => c.noise = v);
+            Num("Player", "Visibility when crouched", 0, 1.5f, 0.05f, () => ps.crouchExposure, v => ps.crouchExposure = v);
+            Num("Player", "Visibility in the dark", 0, 1.5f, 0.05f, () => ps.darkExposure, v => ps.darkExposure = v);
+            Num("Player", "Visibility when running", 0, 5, 0.1f, () => ps.runExposure, v => ps.runExposure = v);
+            Num("Player", "Healing starts after (s)", 0, 20, 0.5f, () => ps.healDelay, v => ps.healDelay = v);
+            Num("Player", "Healing per second", 0, 100, 1, () => ps.healRate, v => ps.healRate = v);
 
             Switch("Hacking", "Hacks are free", () => hs.freeHacks, v => hs.freeHacks = v);
             Num("Hacking", "RAM chips", 1, 20, 1, () => hs.maxRam, v => { bool full = hs.ram >= hs.maxRam; hs.maxRam = Mathf.RoundToInt(v); hs.ram = full ? hs.maxRam : Mathf.Min(hs.ram, hs.maxRam); });
@@ -133,27 +137,27 @@ namespace Ghostline
             foreach (var (t, kind) in new[] { ("Guards", Enemy.Kind.Guard), ("Robots", Enemy.Kind.Sentry), ("Drones", Enemy.Kind.Drone) })
             {
                 var e = enemies.Where(x => x.kind == kind).ToArray();
-                All(t, "Sight distance (m)", 1, 30, 0.5f, e, x => x.viewDistance, (x, v) => x.viewDistance = v);
-                All(t, "Sight angle", 10, 180, 1, e, x => x.viewAngle, (x, v) => x.viewAngle = v);
-                All(t, "Notices you (speed)", 0, 4, 0.05f, e, x => x.noticeSpeed, (x, v) => x.noticeSpeed = v);
-                All(t, "Hearing", 0, 3, 0.05f, e, x => x.hearing, (x, v) => x.hearing = v);
-                All(t, "Patrol speed", 0.1f, 8, 0.1f, e, x => x.patrolSpeed, (x, v) => x.patrolSpeed = v);
-                All(t, "Searching speed", 0.1f, 8, 0.1f, e, x => x.alertSpeed, (x, v) => x.alertSpeed = v);
-                All(t, "Chase speed", 0.1f, 10, 0.1f, e, x => x.chaseSpeed, (x, v) => x.chaseSpeed = v);
-                All(t, "Damage per hit", 0, 100, 1, e, x => x.damage, (x, v) => x.damage = v);
-                All(t, "Accuracy", 0, 3, 0.05f, e, x => x.accuracy, (x, v) => x.accuracy = v);
-                All(t, "Waits before shooting (s)", 0, 5, 0.1f, e, x => x.windup, (x, v) => x.windup = v);
-                All(t, "Shots in a burst", 1, 20, 1, e, x => x.burst, (x, v) => x.burst = Mathf.RoundToInt(v));
-                All(t, "Time between bursts (s)", 0, 5, 0.1f, e, x => x.burstPause, (x, v) => x.burstPause = v);
-                All(t, "Down after a hack (s)", 1, 60, 1, e, x => x.DownTime, (x, v) => x.DownTime = v);
+                All(t, "Sight distance (m)", 1, 30, 0.5f, e, x => x.Stats.viewDistance, (x, v) => x.Stats.viewDistance = v);
+                All(t, "Sight angle", 10, 180, 1, e, x => x.Stats.viewAngle, (x, v) => x.Stats.viewAngle = v);
+                All(t, "Notices you (speed)", 0, 4, 0.05f, e, x => x.Stats.noticeSpeed, (x, v) => x.Stats.noticeSpeed = v);
+                All(t, "Hearing", 0, 3, 0.05f, e, x => x.Stats.hearing, (x, v) => x.Stats.hearing = v);
+                All(t, "Patrol speed", 0.1f, 8, 0.1f, e, x => x.Stats.patrolSpeed, (x, v) => x.Stats.patrolSpeed = v);
+                All(t, "Searching speed", 0.1f, 8, 0.1f, e, x => x.Stats.alertSpeed, (x, v) => x.Stats.alertSpeed = v);
+                All(t, "Chase speed", 0.1f, 10, 0.1f, e, x => x.Stats.chaseSpeed, (x, v) => x.Stats.chaseSpeed = v);
+                All(t, "Damage per hit", 0, 100, 1, e, x => x.Stats.damage, (x, v) => x.Stats.damage = v);
+                All(t, "Accuracy", 0, 3, 0.05f, e, x => x.Stats.accuracy, (x, v) => x.Stats.accuracy = v);
+                All(t, "Waits before shooting (s)", 0, 5, 0.1f, e, x => x.Stats.windup, (x, v) => x.Stats.windup = v);
+                All(t, "Shots in a burst", 1, 20, 1, e, x => x.Stats.burst, (x, v) => x.Stats.burst = Mathf.RoundToInt(v));
+                All(t, "Time between bursts (s)", 0, 5, 0.1f, e, x => x.Stats.burstPause, (x, v) => x.Stats.burstPause = v);
+                All(t, "Down after a hack (s)", 1, 60, 1, e, x => x.Stats.downTime, (x, v) => x.Stats.downTime = v);
             }
 
-            Num("Alarm", "Alarm lasts (s)", 1, 60, 1, () => al.combatHold, v => al.combatHold = v);
-            Num("Alarm", "Search lasts (s)", 1, 90, 1, () => al.cautionHold, v => al.cautionHold = v);
-            Num("Alarm", "Alarm calls enemies from (m)", 0, 80, 1, () => al.reach, v => al.reach = v);
-            Num("Alarm", "Next alarm: longer search (s)", 0, 60, 1, () => al.extraSearch, v => al.extraSearch = v);
-            Num("Alarm", "Next alarm: reaches further (m)", 0, 60, 1, () => al.extraReach, v => al.extraReach = v);
-            Num("Alarm", "Each alarm: notices you faster (x)", 0, 2, 0.05f, () => al.extraNotice, v => al.extraNotice = v);
+            Num("Alarm", "Alarm lasts (s)", 1, 60, 1, () => rules.combatHold, v => rules.combatHold = v);
+            Num("Alarm", "Search lasts (s)", 1, 90, 1, () => rules.cautionHold, v => rules.cautionHold = v);
+            Num("Alarm", "Alarm calls enemies from (m)", 0, 80, 1, () => rules.reach, v => rules.reach = v);
+            Num("Alarm", "Next alarm: longer search (s)", 0, 60, 1, () => rules.extraSearch, v => rules.extraSearch = v);
+            Num("Alarm", "Next alarm: reaches further (m)", 0, 60, 1, () => rules.extraReach, v => rules.extraReach = v);
+            Num("Alarm", "Each alarm: notices you faster (x)", 0, 2, 0.05f, () => rules.extraNotice, v => rules.extraNotice = v);
             var cams = Every<SecurityCam>();
             All("Alarm", "Camera: sight distance (m)", 1, 30, 0.5f, cams, c => c.viewDistance, (c, v) => c.viewDistance = v);
             All("Alarm", "Camera: sight angle", 5, 150, 1, cams, c => c.viewAngle, (c, v) => c.viewAngle = v);
@@ -235,7 +239,7 @@ namespace Ghostline
         }
 
         public void EndAlarm() { Alarm.I.Stand_Down(); Say("Alarm ended"); }
-        public void Refill() { GameManager.I.player.Heal(); HackSystem.I.ram = HackSystem.I.maxRam; Say("Health and RAM are full"); }
+        public void Refill() { GameManager.I.player.Health.Heal(); HackSystem.I.ram = HackSystem.I.maxRam; Say("Health and RAM are full"); }
 
         // --------------------------------------------------------------- interface
 
