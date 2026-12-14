@@ -14,9 +14,11 @@ namespace Ghostline
 
         public Player player;
         public PlayerCamera cam;
-        public Ceo ceo;
-        public FloorMap[] floors;
+        public Target[] targets;              // one per mission, in the order of Missions.All
+        public FloorMap[] floors;             // every floor of every mission
         public Transform[] spawns;
+        public GameObject[] skylines;         // one per mission: the building as seen from its own windows and roof
+        public Difficulty[] difficulties;
         public Transform titleView;
 
         Phase now = Phase.Title;
@@ -35,6 +37,26 @@ namespace Ghostline
         struct Save { public int floor, clearance, seen, hurt; public float time; }
         static Save save;
         static bool resume;
+
+        // Chosen on the title screen. Static, so trying a floor again keeps them.
+        static int job;
+        internal static int hardness = -1;
+        const string HardnessKey = "difficulty";
+
+        /// The mission being played, and how far into it the player is: 0 on its first floor.
+        public Mission Job => Missions.All[job];
+        public int JobIndex => job;
+        public int Level => floor - Job.firstFloor;
+        public Target Target => targets[job];
+        /// Alive, and on this very floor.
+        public bool TargetHere => Level == Job.floors - 1 && !targetDown;
+
+        public Difficulty Difficulty => difficulties[HardnessIndex];
+        public int HardnessIndex
+        {
+            get { if (hardness < 0) hardness = Mathf.Clamp(PlayerPrefs.GetInt(HardnessKey, 1), 0, difficulties.Length - 1); return hardness; }
+            set { hardness = value; PlayerPrefs.SetInt(HardnessKey, value); }
+        }
 
         public FloorMap Map => floors[floor];
         public bool Playing => phase == Phase.Playing;
@@ -59,11 +81,13 @@ namespace Ghostline
                 clearance = save.clearance;
                 missionTime = save.time;
                 timesSeen = save.seen; timesHurt = save.hurt;
+                Choose(job);
                 SetFloor(save.floor);
                 Begin(false);
             }
             else
             {
+                Choose(0);
                 SetFloor(0);
                 phase = Phase.Title;
                 Cursor.lockState = CursorLockMode.None;
@@ -71,31 +95,34 @@ namespace Ghostline
             }
         }
 
-        public void Begin(bool fresh)
+        /// Pick a mission. Nothing starts yet, but the briefing now shows this one.
+        public void Choose(int mission)
         {
-            phase = Phase.Playing;
-            Sync();
-            if (fresh) { missionTime = 0; timesSeen = timesHurt = 0; clearance = 0; }
-            MakeSave();
-            GameEvents.RaiseFade(0);
-            if (floor == 0)
-            {
-                Wren.Say("intro_1", "intro_2", "intro_3");
-            }
-            else Brief();
+            job = mission;
+            for (int i = 0; i < skylines.Length; i++) skylines[i].SetActive(i == mission);
         }
 
-        void Brief()
+        public void Begin(bool fresh)
         {
-            if (floor == 1)
+            if (fresh)
             {
-                Wren.Say("floor2_1", "floor2_2");
+                SetFloor(Job.firstFloor);
+                missionTime = 0; timesSeen = timesHurt = 0; clearance = 0;
+                Wren.NewJob();
             }
-            else if (floor == 2)
-            {
-                Wren.Say("floor3_1", "floor3_2");
-            }
+            player.Health.Heal();             // full, whatever the difficulty made of that
+            phase = Phase.Playing;
+            Sync();
+            MakeSave();
+            GameEvents.RaiseFade(0);
+            Brief();
+            if (fresh && HardnessIndex != 1) Wren.Say(HardnessIndex == 0 ? "easy_1" : "hard_1");
         }
+
+        void Brief() { foreach (var line in Job.brief[Level]) Tell(line); }
+
+        /// Wren's line about this mission.
+        void Tell(string line) => Wren.Say(Job.voice + line);
 
         void MakeSave() => save = new Save { floor = floor, clearance = clearance, time = missionTime, seen = timesSeen, hurt = timesHurt };
 
@@ -146,6 +173,7 @@ namespace Ghostline
         {
             floor = i;
             for (int f = 0; f < floors.Length; f++) floors[f].gameObject.SetActive(f == i);
+            (RenderSettings.ambientSkyColor, RenderSettings.ambientEquatorColor, RenderSettings.ambientGroundColor) = (floors[i].ambient[0], floors[i].ambient[1], floors[i].ambient[2]);
             player.Teleport(spawns[i].position, spawns[i].eulerAngles.y);
             cam.Snap(spawns[i].eulerAngles.y);
             Alarm.I.Stand_Down();
@@ -160,6 +188,7 @@ namespace Ghostline
             GameEvents.RaiseFade(1);
             yield return new WaitForSeconds(0.9f);
             SetFloor(to);
+            Wren.DropStory();                 // whatever she still had to say about the last floor is old news
             player.Health.Heal();
             GameEvents.RaiseFloor(floors[to].title);
             yield return new WaitForSeconds(0.7f);
@@ -176,22 +205,28 @@ namespace Ghostline
                 case Terminal.Effect.Clearance1:
                     clearance = Mathf.Max(clearance, 1);
                     GameEvents.Say("CLEARANCE 1", false);
-                    Wren.Say("clear1");
+                    Tell("clear1");
                     break;
                 case Terminal.Effect.Lasers:
                     lasersOff = true;
                     GameEvents.Say("LASER GRID DOWN", false);
-                    Wren.Say("lasers");
+                    Tell("lasers");
                     break;
                 case Terminal.Effect.Clearance2:
                     clearance = Mathf.Max(clearance, 2);
                     GameEvents.Say("CLEARANCE 2", false);
-                    Wren.Say("clear2");
+                    Tell("clear2");
                     break;
                 case Terminal.Effect.Interlocks:
                     interlocksOff = true;
                     GameEvents.Say("INTERLOCKS BROKEN", false);
-                    Wren.Say("interlocks");
+                    Tell("interlocks");
+                    break;
+                case Terminal.Effect.Booth:
+                    clearance = Mathf.Max(clearance, 2);
+                    interlocksOff = true;
+                    GameEvents.Say("BOOTH TAKEN OVER", false);
+                    Tell("booth");
                     break;
             }
         }
@@ -203,7 +238,8 @@ namespace Ghostline
             method = how;
             Sfx.Play("kill", 1f);
             GameEvents.Say("TARGET DOWN", false);
-            Wren.Say("down");
+            Wren.DropStory();
+            Tell("down");
             StartCoroutine(BodyFound());
         }
 
@@ -211,13 +247,14 @@ namespace Ghostline
         {
             yield return new WaitForSeconds(14);
             if (!Live || Alarm.I.level == Alarm.Level.Combat) yield break;
-            Alarm.I.Caution(ceo.transform.position);
+            Alarm.I.Caution(Target.transform.position);
             GameEvents.Say("BODY FOUND", true);
             Enemy near = null;
             foreach (var e in Enemy.Active)
-                if (e.kind == Enemy.Kind.Guard && e.state != Enemy.State.Disabled && (!near || Vector3.Distance(e.transform.position, ceo.transform.position) < Vector3.Distance(near.transform.position, ceo.transform.position))) near = e;
+                if (e.kind == Enemy.Kind.Guard && e.state != Enemy.State.Disabled && (!near || Vector3.Distance(e.transform.position, Target.transform.position) < Vector3.Distance(near.transform.position, Target.transform.position))) near = e;
             if (near) near.Bark("body", 0, true);
-            foreach (var e in Enemy.Active) e.Hear(ceo.transform.position, 60, true);
+            foreach (var e in Enemy.Active) e.Hear(Target.transform.position, 60, true);
+            Wren.React("body", 0, true);
         }
 
         public void PlayerDied()
@@ -254,25 +291,22 @@ namespace Ghostline
 
         // -------------------------------------------------------------- objective
 
-        int Step => Mathf.Min(Missions.Current(this), Missions.Steps.Length - 1);
-        public string Objective => Missions.Steps[Step].name;
-        string Advice => Step != 5 ? null : interlocksOff ? "Chair: overvolt it while he sits. Monument: drop it while he stands under it" : "Optional: break the safety interlocks to stage an accident";
+        public Mission.Step Step => Job.steps[Mathf.Min(Missions.Current(this), Job.steps.Length - 1)];
+        string Advice => Step.goal != Mission.Goal.Target ? null : interlocksOff ? Job.adviceReady : Job.advice;
 
         /// Where the current objective is, for the marker and the minimap.
-        public Vector3? ObjectivePoint => Step switch
+        public Vector3? ObjectivePoint => Step.goal switch
         {
-            0 => Terminal.Find(Terminal.Effect.Clearance1),
-            2 => Terminal.Find(Terminal.Effect.Lasers),
-            3 => Terminal.Find(Terminal.Effect.Clearance2),
-            5 => ceo.Head,
-            6 => Extraction.Find(),
+            Mission.Goal.Terminal => Terminal.Find(Step.terminal),
+            Mission.Goal.Target => Target.Head,
+            Mission.Goal.Exit => Extraction.Find(),
             _ => Elevator.Find()
         };
 
         string toldGoal, toldAdvice;
         void CheckObjective()
         {
-            string goal = Objective, advice = Advice;
+            string goal = Step.name, advice = Advice;
             if (goal == toldGoal && advice == toldAdvice) return;
             toldGoal = goal; toldAdvice = advice;
             GameEvents.RaiseObjective(goal, advice);

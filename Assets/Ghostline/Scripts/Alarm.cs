@@ -19,14 +19,14 @@ namespace Ghostline
 
         float combatT, cautionT;
 
-        /// While they are hunting the player, lifts, terminals, the way out and Mordane's implants all stop answering.
+        /// While they are hunting the player, lifts, terminals, the way out and the target's implants all stop answering.
         public bool Lockdown => level == Level.Combat;
         /// Alarms before this one on this floor. The building stays on edge, so a second mistake costs more than the first.
         int Again => Mathf.Clamp(timesRaised - 1, 0, 3);
-        public float SearchTime => Rules.cautionHold + Rules.extraSearch * Again;
+        public float SearchTime => (Rules.cautionHold + Rules.extraSearch * Again) * GameManager.I.Difficulty.search;
         public float Reach => Rules.reach + Rules.extraReach * Again;
-        /// How much faster everyone notices the player after alarms on this floor.
-        public float Wary => 1 + Rules.extraNotice * Mathf.Min(timesRaised, 4);
+        /// How fast everyone notices the player: the difficulty, and every alarm on this floor makes it worse.
+        public float Wary => GameManager.I.Difficulty.notice * (1 + Rules.extraNotice * Mathf.Min(timesRaised, 4));
 
         void Awake() => I = this;
 

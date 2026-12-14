@@ -9,7 +9,7 @@ namespace Ghostline
         public float Range => 4.2f;
 
         void OnEnable() { current = this; Interactables.All.Add(this); }
-        void OnDisable() { current = null; Interactables.All.Remove(this); }
+        void OnDisable() { if (current == this) current = null; Interactables.All.Remove(this); }
         public static Vector3? Find() => current ? current.transform.position + Vector3.up * 2.4f : null;
 
         public string Prompt(out bool ok)

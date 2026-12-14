@@ -2,63 +2,67 @@ using UnityEngine;
 
 namespace Ghostline
 {
-    /// The two staged accidents: the immersion chair and the hanging monument.
+    /// A staged accident. Either something hangs overhead and falls (the monument, the lighting rig), or something
+    /// electric is stood or sat in (the immersion chair, the hologram machine). The builder fills in which.
     public class KillDevice : Hackable
     {
-        public enum Kind { Chair, Monument }
-        public Kind kind;
-        public Transform drop;              // monument body
+        public string label, action, death;     // "Monument winch", "Release magnet", "Crushed by his own monument"
+        public float reach = 1.5f;              // metres from the middle that still count as under it or in it
+        public Transform drop;                  // what falls. Nothing here = electric
+        public float anchorHeight = 1.3f;
         public ParticleSystem sparks;
+        [Tooltip("Group of Wren's lines for when the moment is right")] public string cue;
 
+        const float CueRange = 16;              // only whisper "now" to someone who is close enough to act on it
         bool used;
         float fall;
         Vector3 rest;
 
-        public override Vector3 Anchor => kind == Kind.Chair ? transform.position + Vector3.up * 1.3f : drop.position + Vector3.up * 1.2f;
+        public bool Falls => drop;
+        public override Vector3 Anchor => (drop ? drop.position : transform.position) + Vector3.up * anchorHeight;
         public override bool Targetable => !used;
         public override string Status => !GameManager.I.interlocksOff ? "Safety interlock active" : InPlace ? "Target in position" : "Waiting for target";
 
-        public bool InPlace
+        public bool InPlace => !GameManager.I.targetDown && Within(GameManager.I.Target.transform.position, reach);
+
+        bool Within(Vector3 who, float metres)
         {
-            get
-            {
-                var c = GameManager.I.ceo;
-                if (GameManager.I.targetDown) return false;
-                if (kind == Kind.Chair) return c.Seated;
-                Vector3 d = c.transform.position - transform.position; d.y = 0;
-                return d.magnitude < 1.5f;
-            }
+            Vector3 d = who - transform.position; d.y = 0;
+            return d.magnitude < metres;
         }
 
         void Awake()
         {
-            title = kind == Kind.Chair ? "Immersion chair" : "Monument winch";
+            title = label;
             if (drop) rest = drop.localPosition;
-            Add(kind == Kind.Chair ? "Overvolt" : "Release magnet", 3, Fire, () => GameManager.I.interlocksOff ? null : "Safety interlock active");
+            Add(action, 3, Fire, () => GameManager.I.interlocksOff ? null : "Safety interlock active");
         }
 
         void Fire()
         {
-            if (kind == Kind.Monument) { used = true; fall = 0.01f; Sfx.At("unlock", transform.position, 1); return; }
+            if (drop) { used = true; fall = 0.01f; Sfx.At("unlock", transform.position, 1); return; }
             if (sparks) sparks.Play();
             Sfx.At("overload", transform.position, 1);
-            if (InPlace) { used = true; GameManager.I.ceo.Die("Faulty immersion chair"); }
-            else Enemy.Noise(transform.position + transform.forward * 1.4f, 12, true);
+            if (InPlace) { used = true; GameManager.I.Target.Die(death); }
+            else { Enemy.Noise(transform.position + transform.forward * 1.4f, 12, true); Wren.React("miss", 0, true); }
         }
 
         void Update()
         {
-            if (kind != Kind.Monument || fall <= 0 || fall >= 1) return;
+            var gm = GameManager.I;
+            if (!used && gm.interlocksOff && gm.Playing && InPlace && gm.Target.Settled && Alarm.I.level == Alarm.Level.Calm
+                && Vector3.Distance(Anchor, gm.player.HeadPos) < CueRange) Wren.React(cue, 50);
+
+            if (fall <= 0 || fall >= 1) return;
             fall = Mathf.Min(1, fall + Time.deltaTime * 3.4f);
             drop.localPosition = Vector3.Lerp(rest, new Vector3(rest.x, 0, rest.z), fall * fall);
             if (fall < 1) return;
             Sfx.At("crash", transform.position, 1);
-            GameManager.I.cam.Shake(0.25f);
+            gm.cam.Shake(0.25f);
             if (sparks) sparks.Play();
-            if (InPlace) GameManager.I.ceo.Die("Crushed by his own monument");
+            if (InPlace) gm.Target.Die(death); else Wren.React("miss", 0, true);
             Enemy.Noise(transform.position, 20, true);
-            Vector3 pd = GameManager.I.player.transform.position - transform.position; pd.y = 0;
-            if (pd.magnitude < 1.4f) GameManager.I.player.Health.Hurt(200, transform.position);
+            if (Within(gm.player.transform.position, reach - 0.1f)) gm.player.Health.Hurt(200, transform.position);
         }
     }
 }

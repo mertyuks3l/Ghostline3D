@@ -43,7 +43,7 @@ namespace Ghostline
             {
                 want = Unlocked && Near(gm.player.transform.position, 2.1f);
                 if (!want) foreach (var e in Enemy.Active) if (e.OpensDoors && Near(e.transform.position, 2.2f)) { want = true; break; }
-                if (!want && gm.ceo.isActiveAndEnabled && !gm.targetDown) want = Near(gm.ceo.transform.position, 2.2f);
+                if (!want && gm.TargetHere) want = Near(gm.Target.transform.position, 2.2f);
             }
             if (want != wasOpen) { wasOpen = want; Sfx.At("door", transform.position, 0.45f); }
             open = Mathf.MoveTowards(open, want ? 1 : 0, Time.deltaTime * 3.2f);

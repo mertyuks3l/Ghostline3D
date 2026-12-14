@@ -4,7 +4,7 @@ using UnityEngine.Rendering.Universal;
 
 namespace Ghostline
 {
-    /// A live picture of Mordane for the briefing, the mission screen and the penthouse HUD: a copy of the very
+    /// A live picture of a target for the briefing, the mission screen and the HUD: a copy of the very
     /// model the player will meet, on a small lit stage far below the tower. It only renders while it is on screen.
     public class TargetFeed : MonoBehaviour
     {
@@ -17,15 +17,15 @@ namespace Ghostline
         float due;
         Shot shot;
 
-        public static TargetFeed Make(Ceo ceo)
+        public static TargetFeed Make(Target target, int slot)
         {
             var stage = new GameObject("Target portrait");
-            stage.transform.position = new Vector3(60, -300, 0);
-            stage.SetActive(false);                                     // so the copy never wakes up as a second Mordane
-            var copy = Instantiate(ceo.gameObject, stage.transform);
-            copy.name = "Mordane copy";
+            stage.transform.position = new Vector3(60 + slot * 20, -300, 0);
+            stage.SetActive(false);                                     // so the copy never wakes up as a second target
+            var copy = Instantiate(target.gameObject, stage.transform);
+            copy.name = target.name + " copy";
             copy.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            DestroyImmediate(copy.GetComponent<Ceo>());
+            DestroyImmediate(copy.GetComponent<Target>());
             DestroyImmediate(copy.GetComponent<NavMeshAgent>());
             foreach (var c in copy.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
             foreach (var l in copy.GetComponentsInChildren<Light>(true)) DestroyImmediate(l.gameObject);

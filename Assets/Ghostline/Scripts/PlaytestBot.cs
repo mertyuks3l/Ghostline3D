@@ -15,6 +15,7 @@ namespace Ghostline
         public bool careful;             // defend with exploits, the way a player would
         public bool rush;                // sprint everywhere and never hide: this is supposed to fail
         int defended;
+        string heardWren = "", heardBark = "";
         public string step = "";
         public bool finished, failed;
 
@@ -59,6 +60,8 @@ namespace Ghostline
 
         void Update()
         {
+            if (heardWren != Wren.Last) Log("WREN " + (heardWren = Wren.Last));
+            if (heardBark != Barks.Last) Log("BARK " + (heardBark = Barks.Last));
             if (!(careful || rush) || !G || !G.Playing || HackSystem.I.UploadIndex >= 0) return;
             foreach (var h in Hackable.All)
             {
@@ -234,13 +237,14 @@ namespace Ghostline
             return FindObjectsByType<Door>(FindObjectsSortMode.None).OrderBy(d => (d.transform.position - p).sqrMagnitude).First();
         }
 
-        void StartGame() { if (G.phase == GameManager.Phase.Title) G.Begin(true); }
+        static int job;                  // which mission to play
+        void StartGame() { if (G.phase == GameManager.Phase.Title) { var args = System.Environment.GetCommandLineArgs(); int d = System.Array.IndexOf(args, "-difficulty"); if (d > 0) GameManager.hardness = int.Parse(args[d + 1]); G.Choose(job); G.Begin(true); Log($"difficulty {G.Difficulty.label}: health {P.Health.Max}, search {Alarm.I.SearchTime}s"); } }
 
         // ------------------------------------------------------------------- runs
 
         IEnumerator FloorOne()
         {
-            StartGame(); yield return null;
+            yield return null; StartGame(); yield return null;
             var dock = DoorAt(3, 3, true);
             yield return Walk(dock.transform.position + Vector3.back * 3, 0.6f);
             yield return Hack(dock, 0);
@@ -264,6 +268,31 @@ namespace Ghostline
             if (!failed) yield return Ride();
         }
 
+        IEnumerator Backstage()
+        {
+            yield return null; StartGame(); yield return null;
+            yield return Walk(DoorAt(21, 3, true).transform.position + Vector3.forward * 1.5f);
+            var sec = DoorAt(9, 11, true);
+            yield return Walk(sec.transform.position + Vector3.back * 1.8f);
+            yield return Hack(sec, 0, 12);
+            yield return Breach(Terminal.Effect.Clearance1);
+            if (!failed) yield return Ride();
+        }
+
+        IEnumerator Arena(string how)
+        {
+            if (how != "spike")
+            {
+                var booth = DoorAt(8, 3, true);
+                yield return Walk(booth.transform.position + Vector3.forward * 1.5f, 0.6f);
+                yield return Hack(booth, 0, 30);
+                yield return Breach(Terminal.Effect.Booth);
+                if (failed) yield break;
+            }
+            else { G.clearance = 2; yield return null; }
+            yield return Finish(how);
+        }
+
         IEnumerator FloorThree(string how)
         {
             if (how != "spike")
@@ -273,13 +302,27 @@ namespace Ghostline
                 yield return Hack(post, 0, 30);
                 yield return Breach(Terminal.Effect.Interlocks);
                 if (failed) yield break;
-                var dev = FindObjectsByType<KillDevice>(FindObjectsSortMode.None).First(k => k.kind == (how == "chair" ? KillDevice.Kind.Chair : KillDevice.Kind.Monument));
-                yield return Walk(how == "chair" ? careful ? G.Map.transform.position + new Vector3(48, 0, 25.5f) : dev.transform.position + new Vector3(-5, 0, -2) : dev.transform.position + new Vector3(2, 0, -4.6f), 0.7f);
+            }
+            yield return Finish(how);
+        }
+
+        /// Where to hide while waiting for the target, in metres from the corner of the floor.
+        static Vector3 Hide(string how) => how switch
+        {
+            "chair" => new(48, 0, 25.5f), "monument" => new(28, 0, 13.2f), "lights" => new(30, 0, 11.45f), _ => new(33.8f, 0, 25.2f)
+        };
+
+        IEnumerator Finish(string how)
+        {
+            if (how != "spike")
+            {
+                var dev = FindObjectsByType<KillDevice>(FindObjectsSortMode.None).First(k => k.Falls == how is "monument" or "lights");
+                yield return Walk(G.Map.transform.position + Hide(how), 0.7f);
                 if (failed) yield break;
-                Log("waiting for Mordane at the " + how);
+                Log("waiting for the target at the " + how);
                 float t = 0;
-                while (!(dev.InPlace && HackSystem.I.ram >= 3) && t < 260) { t += Time.deltaTime; G.cam.Aim(dev.Anchor); yield return null; }
-                Log($"in place={dev.InPlace} after {t:0}s, he is: {G.ceo.Doing}");
+                while (!(dev.InPlace && HackSystem.I.ram >= 3) && t < 260 && G.phase != GameManager.Phase.Dead) { if ((int)(t / 15) != (int)((t + Time.deltaTime) / 15)) Log($"target {G.Target.Doing} at {G.Target.transform.position - G.Map.transform.position}"); t += Time.deltaTime; G.cam.Aim(dev.Anchor); yield return null; }
+                Log($"in place={dev.InPlace} after {t:0}s, doing: {G.Target.Doing}");
                 yield return Hack(dev, 0, 12);
                 yield return new WaitForSeconds(1.2f);
             }
@@ -288,8 +331,8 @@ namespace Ghostline
                 float t = 0;
                 while (!G.targetDown && t < 120 && !failed)
                 {
-                    yield return Walk(G.ceo.transform.position, 1.2f, true, 4); if (G.phase == GameManager.Phase.Dead) yield break; failed = false;
-                    if (P.Hands.Focus as Object == G.ceo) GameInput.Press(GameInput.Key.Interact);
+                    yield return Walk(G.Target.transform.position, 1.2f, true, 4); if (G.phase == GameManager.Phase.Dead) yield break; failed = false;
+                    if (P.Hands.Focus as Object == G.Target) GameInput.Press(GameInput.Key.Interact);
                     t += 1; yield return null;
                 }
             }
@@ -303,12 +346,12 @@ namespace Ghostline
         /// With guards live: play each floor until it is beaten, using the game's own checkpoint retry.
         IEnumerator Careful(string how)
         {
-            StartGame(); yield return null;
+            yield return null; StartGame(); yield return null;
             int deaths = 0, floor = 0;
             while (deaths < 10 && G.phase != GameManager.Phase.Won)
             {
                 failed = false; floor = G.floor; trail.Clear();
-                yield return floor == 0 ? FloorOne() : floor == 1 ? FloorTwo() : FloorThree(how);
+                yield return floor switch { 0 => FloorOne(), 1 => FloorTwo(), 2 => FloorThree(how), 3 => Backstage(), _ => Arena(how) };
                 if (G.phase == GameManager.Phase.Won) break;
                 if (G.Playing && G.floor > floor) continue;
                 Log($"lost floor {floor + 1}: phase={G.phase} seen={G.timesSeen} room={(P.Room ? P.Room.label : "?")}");
@@ -359,6 +402,11 @@ namespace Ghostline
             yield return Vent(24.5f, 5.4f, 24.5f, 6.4f);
             yield return Vent(12.4f, 1.5f, 13.6f, 1.5f);
             yield return Vent(1.5f, 11.4f, 1.5f, 12.6f);
+            G.Choose(1); G.Travel(3); yield return new WaitForSeconds(2.5f);
+            yield return Vent(5.4f, 13.5f, 6.6f, 13.5f);
+            G.Travel(4); yield return new WaitForSeconds(2.5f);
+            yield return Vent(5.4f, 1.5f, 6.6f, 1.5f);
+            yield return Vent(25.5f, 8.4f, 25.5f, 9.6f);
             finished = true;
             Log("RUN vents done");
         }
@@ -424,15 +472,137 @@ namespace Ghostline
                 yield return new WaitForSeconds(5);
                 int n = 0;
                 foreach (var e in Enemy.Active.ToArray()) Shot($"f{f + 1}_{n++}_{e.name.Split('(')[0]}", e.transform, 28, e.kind == Enemy.Kind.Guard ? 3.1f : 4.2f, e.kind == Enemy.Kind.Drone ? 2.1f : 0.95f);
-                if (f == 2) Shot("ceo", G.ceo.transform, 28, 3.1f, 0.95f);
+                if (f == 2) Shot("ceo", G.Target.transform, 28, 3.1f, 0.95f);
                 foreach (var e in Enemy.Active.ToArray()) e.Disable(8);
                 yield return new WaitForSeconds(1.5f);
                 if (f == 1) foreach (var e in Enemy.Active.ToArray()) if (e.kind == Enemy.Kind.Sentry) Shot("down_" + n++, e.transform, 28, 4.2f, 0.95f);
             }
             float t = 0;
-            while (!G.ceo.Seated && t < 120) { t += Time.deltaTime; yield return null; }
-            yield return new WaitForSeconds(1); Shot("ceo_seated", G.ceo.transform, 40, 3.4f, 0.9f);
+            while (!G.Target.Seated && t < 120) { t += Time.deltaTime; yield return null; }
+            yield return new WaitForSeconds(1); Shot("ceo_seated", G.Target.transform, 40, 3.4f, 0.9f);
             finished = true; Log("RUN cast done");
+        }
+
+        /// Sets off every moment Wren comments on, in both missions, and checks that she does.
+        IEnumerator Voices()
+        {
+            Unseen = true;
+            yield return null; StartGame(); yield return null;
+            var h = HackSystem.I;
+            IEnumerator Quiet() { Wren.DropStory(); float t = 0; while (Wren.I.Speaking && t < 14) { t += Time.unscaledDeltaTime; yield return null; } }
+            IEnumerator Expect(string start, System.Action go, float wait = 1.5f)
+            {
+                yield return Quiet(); string before = Wren.Last; go();
+                float t = 0; while (!(Wren.Last != before && Wren.Last.StartsWith(start)) && t < wait) { t += Time.deltaTime; yield return null; }
+                bool ok = Wren.Last != before && Wren.Last.StartsWith(start); if (!ok) failed = true;
+                Log((ok ? "pass " : "FAIL ") + start + " -> " + Wren.Last);
+            }
+            T One<T>() where T : Object => FindObjectsByType<T>(FindObjectsSortMode.None).First();
+            void Run(Hackable x, int i) => x.options[i].run();
+            Enemy Guard() => Enemy.Active.First(e => e.kind == Enemy.Kind.Guard && e.state != Enemy.State.Disabled && !e.escort);
+            void To(Vector3 p) => P.Teleport(p, 0);
+            IEnumerator Both()
+            {
+                yield return Expect("vision_1", () => { if (h.Vision) Log("vision was still on"); GameInput.Press(GameInput.Key.Vision); });
+                yield return new WaitForSeconds(0.3f); GameInput.Press(GameInput.Key.Vision);
+                yield return Expect("camera_1", () => h.EnterCamera(One<SecurityCam>())); h.ExitCamera();
+                yield return Expect("camera_2", () => h.EnterCamera(One<SecurityCam>())); h.ExitCamera();
+                yield return Expect("can_1", () => P.Hands.Take(One<Throwable>()));
+                yield return Expect("throw_", () => { var g = Guard(); var can = FindObjectsByType<Throwable>(FindObjectsSortMode.None).First(c => c != P.Hands.Held); Log($"can at {g.title} {g.state}"); can.Launch(g.transform.position + g.transform.forward + Vector3.up * 1.5f, Vector3.down * 6, G.Map.transform); }, 4);
+                GameInput.Press(GameInput.Key.Throw); yield return new WaitForSeconds(3);
+                yield return Expect("dark_", () => Run(One<FuseBox>(), 0));
+                yield return Expect("stun_1", () => Guard().Disable(1));
+            }
+            IEnumerator Accident(string cue, string spot, float miss)
+            {
+                var dev = FindObjectsByType<KillDevice>(FindObjectsSortMode.None).First(k => k.cue == cue);
+                To(dev.transform.position + new Vector3(0, 0.1f, dev.Falls ? -5.5f : -3)); Alarm.I.Stand_Down(); G.interlocksOff = true;
+                yield return Expect(cue, () => { }, 130);
+                if (miss > 0) { while (dev.InPlace) yield return null; yield return Expect("miss_1", () => Run(dev, 0), 3); }
+            }
+            yield return Both();
+            G.Travel(1); yield return new WaitForSeconds(3);
+            yield return Expect("laser_1", () => One<LaserGate>().Trip(P));
+            P.Health.Heal(); yield return Quiet(); Alarm.I.Sighted(P.transform.position);
+            To(One<Terminal>().transform.position + One<Terminal>().transform.forward); Alarm.I.Sighted(P.transform.position);
+            yield return new WaitUntil(() => Wren.Last == "lock_1" || Alarm.I.level == Alarm.Level.Calm); Log((Wren.Last == "lock_1" ? "pass" : "FAIL") + " lock_1");
+            Alarm.I.Stand_Down(); G.Travel(2); yield return new WaitForSeconds(3);
+            yield return Accident("chair", "", 0);
+            yield return Accident("monument", "", 1);
+            P.Health.Heal(); Alarm.I.Sighted(P.transform.position); yield return new WaitForSeconds(0.3f); yield return Expect("panic_1", () => Alarm.I.Sighted(P.transform.position), 6);
+
+            G.Choose(1); Wren.NewJob(); G.interlocksOff = false; Alarm.I.Stand_Down(); G.Travel(3); yield return new WaitForSeconds(3);
+            yield return Both();
+            yield return Expect("encore_quiet", () => { }, 70); yield return Expect("encore_loud", () => { }, 70);
+            G.Travel(4); yield return new WaitForSeconds(3);
+            for (int i = 1; i <= 4; i++) { Alarm.I.Stand_Down(); int n = i; yield return Expect("encore_pull_" + n, () => { }, 90); Log($"trouble {Wren.I.Trouble:0.00}"); }
+            yield return Accident("encore_holo", "", 0);
+            yield return Accident("encore_lights", "", 1);
+            P.Health.Heal(); Alarm.I.Sighted(P.transform.position); yield return new WaitForSeconds(0.3f); yield return Expect("encore_panic_1", () => Alarm.I.Sighted(P.transform.position), 6);
+            finished = true; Log(failed ? "RUN FAILED" : "RUN PASSED");
+        }
+
+        /// What is said when the target is found dead, in each mission.
+        IEnumerator BodyFound()
+        {
+            Unseen = true;
+            yield return null; StartGame(); yield return null; P.unseen = true;
+            foreach (int m in new[] { 0, 1 })
+            {
+                G.Choose(m); Wren.NewJob(); G.targetDown = false; Alarm.I.Stand_Down(); G.Travel(m == 0 ? 2 : 4); yield return new WaitForSeconds(3);
+                Vector3 at = G.Target.transform.position; P.Teleport(at + Vector3.up * 0.1f, 0);
+                G.Target.Die("Test"); yield return new WaitForSeconds(20);
+                Log($"trouble after {Wren.I.Trouble:0.00}");
+            }
+            G.Win(); yield return new WaitForSecondsRealtime(1.5f);
+            finished = true; Log("RUN PASSED");
+        }
+
+        /// Pictures of the menus and of the second mission, for checking how it all looks.
+        IEnumerator EncoreTour()
+        {
+            string dir = System.IO.Path.GetFullPath("Captures/tour/"); System.IO.Directory.CreateDirectory(dir);
+            int n = 0;
+            IEnumerator Shot(string name) { yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(dir + (n++).ToString("00") + "_" + name + ".png"); yield return null; yield return null; }
+            var root = Hud.I.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement;
+            void Click(System.Func<UnityEngine.UIElements.Button, bool> which)
+            {
+                UnityEngine.UIElements.Button hit = null;
+                UnityEngine.UIElements.UQueryExtensions.Query<UnityEngine.UIElements.Button>(root).ForEach(b => { if (hit == null && b.resolvedStyle.display != UnityEngine.UIElements.DisplayStyle.None && which(b)) hit = b; });
+                if (hit == null) { Log("NO BUTTON"); failed = true; return; }
+                using var e = UnityEngine.UIElements.NavigationSubmitEvent.GetPooled(); e.target = hit; hit.SendEvent(e);
+            }
+            yield return new WaitForSeconds(2.5f); yield return Shot("title");
+            Click(b => b.text == "Infiltrate"); yield return new WaitForSeconds(1); yield return Shot("jobs");
+            int picks = 0; Click(b => b.ClassListContains("pick") && picks++ == 1); yield return new WaitForSeconds(1); yield return Shot("briefing");
+            Click(b => b.text == "Hard"); yield return new WaitForSeconds(0.5f); yield return Shot("briefing_hard");
+            Click(b => b.text == "Normal"); Click(b => b.text == "Start the job");
+            yield return new WaitForSeconds(3); yield return Shot("start");
+            GameInput.Press(GameInput.Key.Missions); yield return new WaitForSecondsRealtime(1); yield return Shot("missions");
+            GameInput.Press(GameInput.Key.Missions); yield return new WaitForSecondsRealtime(0.5f);
+
+            P.unseen = true; root.style.display = UnityEngine.UIElements.DisplayStyle.None;
+            var eye = new GameObject("Tour camera").AddComponent<Camera>(); eye.depth = 50; eye.nearClipPlane = 0.06f; eye.farClipPlane = 420; eye.fieldOfView = 65; eye.enabled = false;
+            UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(eye).renderPostProcessing = true;
+            IEnumerator View(string name, float c, float z, float y, float yaw, float pitch)
+            {
+                eye.transform.SetPositionAndRotation(G.Map.transform.position + new Vector3(c * 2, y, z * 2), Quaternion.Euler(pitch, yaw, 0));
+                eye.enabled = true; yield return new WaitForSeconds(0.6f); yield return Shot(name); eye.enabled = false;
+            }
+            yield return View("entrance", 25.5f, 0.6f, 2.6f, 290, 12); yield return View("loading", 0.4f, 4.3f, 3, 45, 14); yield return View("catering", 9.3f, 4.3f, 3, 45, 14);
+            yield return View("corridor", 0.4f, 10.3f, 2.6f, 80, 10); yield return View("rehearsal", 25.6f, 4.3f, 3.2f, 300, 16); yield return View("security", 12.6f, 12.4f, 3, 300, 14); yield return View("dressing", 18.4f, 12.4f, 3, 45, 14); yield return View("lift", 17.6f, 12.4f, 3, 310, 10);
+            yield return View("bus", 2.2f, 1.7f, 1.8f, 110, 4); yield return View("storage", 5.6f, 12.4f, 3, 310, 14); yield return View("mirrors", 21, 13, 1.7f, 10, 6);
+            G.Travel(4); yield return new WaitForSeconds(3); yield return Shot("arena_start");
+            yield return View("arena_high", 13, 1, 16, 0, 40); yield return View("crowd", 1, 4.4f, 3.4f, 60, 12); yield return View("stage_front", 13, 6.4f, 2, 0, -4); yield return View("stage_side", 20.4f, 9.4f, 3, 290, 10);
+            yield return View("behind_stage", 5.6f, 11.6f, 2.4f, 90, 5); yield return View("left_wing", 0.4f, 9.3f, 3, 45, 14); yield return View("hologram", 15.6f, 12.3f, 3, 300, 14); yield return View("suite", 6.6f, 12.3f, 3, 310, 14);
+            yield return View("roof", 25.6f, 12.4f, 3, 300, 10); yield return View("booth", 14.6f, 0.4f, 3, 310, 14); yield return View("bar", 25.5f, 0.5f, 3, 310, 14);
+            yield return View("mirelle", 13, 8.2f, 1.9f, 0, 2); eye.fieldOfView = 25; yield return View("mirelle_close", 13, 8.2f, 1.9f, 0, -4);
+            P.Teleport(G.Map.transform.position + new Vector3(26, 0.05f, 14.2f), 0); G.cam.Snap(0); yield return new WaitForSeconds(1.5f); yield return Shot("play_crowd");
+            yield return View("in_crowd", 12.5f, 7.15f, 1.9f, 8, -6); yield return View("from_stage", 13, 10.6f, 2.4f, 180, 0); yield return View("stands", 13, 9.6f, 6, 180, -2); yield return View("suite_vanity", 1.2f, 13.2f, 1.7f, 30, 4);
+            G.cam.Snap(0); float slow = 0, sum = 0; int count = 0; Application.targetFrameRate = -1; QualitySettings.vSyncCount = 0;
+            yield return new WaitForSeconds(1); while (count < 300) { float d = Time.unscaledDeltaTime; sum += d; slow = Mathf.Max(slow, d); count++; yield return null; }
+            Log($"crowd view: {count / sum:0} fps, slowest frame {slow * 1000:0.0} ms at {Screen.width}x{Screen.height}");
+            finished = true; Log("RUN tour done");
         }
 
         /// The shortcut stealth has to beat: sprint from goal to goal and stab him.
@@ -443,6 +613,7 @@ namespace Ghostline
 
         IEnumerator Mission(string how)
         {
+            if (job == 1) { yield return Backstage(); if (!failed) yield return Arena(how); goto done; }
             yield return FloorOne(); if (failed) goto done;
             yield return FloorTwo(); if (failed) goto done;
             yield return FloorThree(how);
@@ -454,6 +625,16 @@ namespace Ghostline
         IEnumerator FullChair() => Mission("chair");
         IEnumerator FullMonument() => Mission("monument");
         IEnumerator FullSpike() => Mission("spike");
+
+        static IEnumerator Encore(IEnumerator run) { job = 1; return run; }
+        /// Only to prove that every route and every kill works: nobody notices the player.
+        IEnumerator Route(string how) { careful = false; Unseen = true; return Encore(Mission(how)); }
+        IEnumerator EncoreRush() { careful = false; rush = true; return Encore(Careful("spike")); }
+        IEnumerator EncoreLights() => Encore(Careful("lights"));
+        IEnumerator EncoreHologram() => Encore(Careful("hologram"));
+        IEnumerator EncoreFullLights() => Route("lights");
+        IEnumerator EncoreFullHologram() => Route("hologram");
+        IEnumerator EncoreFullSpike() => Route("spike");
     }
 }
 #endif

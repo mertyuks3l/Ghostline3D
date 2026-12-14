@@ -20,6 +20,7 @@ namespace Ghostline
                 until = Time.time + duration;
                 foreach (var r in rooms) r.CutPower(duration);
                 Sfx.Play("powerdown", 0.8f);
+                Wren.React("dark", 60);
             }, () => Time.time < until ? "Already dark" : null);
         }
     }

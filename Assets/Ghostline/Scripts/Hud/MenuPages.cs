@@ -3,12 +3,12 @@ using UnityEngine.UIElements;
 
 namespace Ghostline
 {
-    /// Every page that covers the game: title, briefing, help, pause, missions, and the two endings.
+    /// Every page that covers the game: title, choosing a job, briefing, help, pause, missions, and the two endings.
     /// Which one is up follows the phase of the game.
     [RequireComponent(typeof(Hud))]
     public class MenuPages : MonoBehaviour
     {
-        enum Screen { None, Other, Briefing, Missions }
+        enum Screen { None, Other, Jobs, Briefing, Missions }
 
         Hud hud;
         VisualElement menu;
@@ -40,14 +40,18 @@ namespace Ghostline
         void Update()
         {
             var gm = GameManager.I;
-            // Mordane's camera only runs while his picture is on screen
-            bool card = gm.floor == 2 && !gm.targetDown && (gm.Live || gm.phase == GameManager.Phase.Travel);
-            bool page = open is Screen.Briefing or Screen.Missions;
-            if (page || card) hud.Portrait.Show(page ? TargetFeed.Shot.Body : TargetFeed.Shot.Face);
-            else hud.StopPortrait();
+            // a target's camera only runs while their picture is on screen
+            bool card = gm.TargetHere && (gm.Live || gm.phase == GameManager.Phase.Travel);
+            for (int i = 0; i < Missions.All.Length; i++)
+            {
+                bool page = open == Screen.Jobs || i == gm.JobIndex && open is Screen.Briefing or Screen.Missions;
+                if (page || i == gm.JobIndex && card) hud.Portrait(i).Show(page ? TargetFeed.Shot.Body : TargetFeed.Shot.Face);
+                else hud.StopPortrait(i);
+            }
 
+            if (open == Screen.Jobs && GameInput.Down(GameInput.Key.Pause)) ShowTitle();
             if (open != Screen.Briefing) return;
-            if (GameInput.Down(GameInput.Key.Pause)) ShowTitle();
+            if (GameInput.Down(GameInput.Key.Pause)) ShowJobs();
             else if (Time.unscaledTime - openedAt > 0.3f && (GameInput.Down(GameInput.Key.Confirm) || GameInput.Down(GameInput.Key.Interact))) Infiltrate();
         }
 
@@ -66,63 +70,109 @@ namespace Ghostline
             var p = Page("title-page");
             Ui.Text(p, "logo", "GHOSTLINE");
             Ui.Text(p, "logo-sub", "Kill switch");
-            Ui.Text(p, "pitch", "One hacker. One tower. One man who owns forty million off switches. You can't outfight what's inside, so make it fight for you.");
-            Ui.Button(p, "Infiltrate", ShowTarget, true);
+            Ui.Text(p, "pitch", "One hacker, no gun, and a kill switch in forty million heads. You can't outfight what's inside, so make it fight for you.");
+            Ui.Button(p, "Infiltrate", ShowJobs, true);
             Ui.Button(p, "How to play", ShowHelp);
             Ui.Button(p, "Quit", Quit);
         }
 
         static void Infiltrate() => GameManager.I.Begin(true);
 
-        VisualElement Portrait(VisualElement p, string cls)
+        VisualElement Portrait(VisualElement p, string cls, int mission)
         {
             var e = Ui.Box(p, cls);
-            e.style.backgroundImage = Background.FromRenderTexture(hud.Portrait.Picture);
+            e.style.backgroundImage = Background.FromRenderTexture(hud.Portrait(mission).Picture);
             return e;
+        }
+
+        /// Pick a mission by its target.
+        void ShowJobs()
+        {
+            var p = Page("jobs-page");
+            open = Screen.Jobs;
+            Ui.Text(p, "h1", "Choose a job");
+            var row = Ui.Box(p, "jobs-row");
+            for (int i = 0; i < Missions.All.Length; i++)
+            {
+                int mine = i; var m = Missions.All[i];
+                var b = Ui.Button(row, "", () => { GameManager.I.Choose(mine); ShowTarget(); });
+                b.ClearClassList(); b.AddToClassList("pick");
+                Portrait(b, "pick-picture", i);
+                Ui.Text(b, "pick-title", m.title);
+                Ui.Text(b, "pick-who", m.target);
+                Ui.Text(b, "pick-where", m.place + ", " + m.floors + " floors");
+            }
+            Ui.Button(p, "Back", ShowTitle);
+        }
+
+        /// Easy, Normal, Hard. The choice is remembered for next time.
+        static void ShowLevels(VisualElement p)
+        {
+            var gm = GameManager.I;
+            var row = Ui.Box(p, "level-row");
+            Ui.Text(row, "fact-k", "Difficulty");
+            var note = Ui.Text(p, "level-note");
+            var all = new Button[gm.difficulties.Length];
+            void Pick(int i)
+            {
+                gm.HardnessIndex = i;
+                note.text = gm.Difficulty.summary;
+                for (int k = 0; k < all.Length; k++) all[k].EnableInClassList("level-on", k == i);
+            }
+            for (int i = 0; i < all.Length; i++)
+            {
+                int mine = i;
+                all[i] = Ui.Button(row, gm.difficulties[i].label, () => Pick(mine));
+                all[i].RemoveFromClassList("btn"); all[i].AddToClassList("level");
+            }
+            Pick(gm.HardnessIndex);
         }
 
         static void Fact(VisualElement p, string k, string v) { var r = Ui.Box(p, "fact"); Ui.Text(r, "fact-k", k); Ui.Text(r, "fact-v", v); }
 
-        /// Who the job is about, before it starts. The player has to be able to pick him out of a crowd.
+        /// Who the job is about, before it starts. The player has to be able to pick them out of a crowd.
         void ShowTarget()
         {
             var p = Page("target-page");
             open = Screen.Briefing; openedAt = Time.unscaledTime;
-            Portrait(p, "portrait");
+            var m = GameManager.I.Job;
+            Portrait(p, "portrait", GameManager.I.JobIndex);
             var t = Ui.Add(p, new VisualElement(), "target-side");
             Ui.Text(t, "target-tag", "Your target");
-            Ui.Text(t, "h1 target-name", "Silas Mordane");
-            Ui.Text(t, "pitch", "He runs this tower. Forty million people carry his kill switch in their heads, and tomorrow he sells it.");
-            Fact(t, "Looks like", "White suit, silver hair, one black and gold arm. No gun");
-            Fact(t, "Where", "The penthouse, floor 3. He walks from desk to monument to immersion chair to bar, all night");
-            Fact(t, "Guarded by", "One very big enforcer who follows him everywhere");
-            Fact(t, "Careful", "You have no gun and a few hits kill you. Running is loud. An alarm locks every lift and terminal until they lose you");
+            Ui.Text(t, "h1 target-name", m.target);
+            Ui.Text(t, "pitch", m.pitch);
+            Fact(t, "Looks like", m.looks);
+            Fact(t, "Where", m.where);
+            Fact(t, "Guarded by", m.guardedBy);
+            Fact(t, "Careful", m.careful);
+            ShowLevels(t);
             var row = Ui.Add(t, new VisualElement(), "btn-row");
             Ui.Button(row, "Start the job", Infiltrate, true);
-            Ui.Button(row, "Back", ShowTitle);
-            Ui.Text(t, "small", "Space: start     In the tower, Tab shows your mission");
+            Ui.Button(row, "Back", ShowJobs);
+            Ui.Text(t, "small", "Space: start     Once you are in, Tab shows your mission");
         }
 
         /// Tab: the main mission, what to do now, what is optional and what is done.
         void ShowMissions()
         {
             var gm = GameManager.I;
-            int now = Mathf.Min(Missions.Current(gm), Missions.Steps.Length - 1);
+            var m = gm.Job;
+            int now = Mathf.Min(Missions.Current(gm), m.steps.Length - 1);
             var extras = Missions.Optional(gm);
             var page = Page("mission-page");
             open = Screen.Missions;
 
             var left = Ui.Box(page, "mission-left");
-            Portrait(left, "mission-portrait");
+            Portrait(left, "mission-portrait", gm.JobIndex);
             Ui.Text(left, "mission-head", "Main mission");
-            Ui.Text(left, "mission-main", Missions.Main);
-            Ui.Text(left, "mission-how", gm.targetDown ? "He is dead. Get out." : "White suit, silver hair, one black and gold arm. " + (gm.floor == 2 ? "He is on this floor." : "He is in the penthouse, floor 3."));
+            Ui.Text(left, "mission-main", m.main);
+            Ui.Text(left, "mission-how", gm.targetDown ? m.dead : gm.TargetHere ? m.here : m.away);
 
             var right = Ui.Box(page, "mission-right");
             var cur = Ui.Box(right, "mission-current");
             Ui.Text(cur, "mission-head", "Current mission");
-            Ui.Text(cur, "mission-now", Missions.Steps[now].name);
-            Ui.Text(cur, "mission-how", Missions.Steps[now].how);
+            Ui.Text(cur, "mission-now", m.steps[now].name);
+            Ui.Text(cur, "mission-how", m.steps[now].how);
 
             var cols = Ui.Box(right, "mission-cols");
             var opt = Ui.Box(cols, "mission-col");
@@ -131,11 +181,12 @@ namespace Ghostline
 
             var done = Ui.Box(cols, "mission-col");
             Ui.Text(done, "mission-head", "Completed");
-            for (int i = 0; i < now; i++) Job(done, Missions.Steps[i].name, null, Missions.State.Done);
+            for (int i = 0; i < now; i++)
+                if (m.steps[i].floor < gm.Level || m.steps[i].done == null || m.steps[i].done(gm)) Job(done, m.steps[i].name, null, Missions.State.Done);
             foreach (var x in extras) if (x.state == Missions.State.Done) Job(done, x.name, "Optional", x.state);
             if (done.childCount == 1) Ui.Text(done, "mission-how", "Nothing yet");
 
-            Ui.Text(page, "mission-foot", "Step " + (now + 1) + " of " + Missions.Steps.Length + "     Tab: back to the game");
+            Ui.Text(page, "mission-foot", "Step " + (now + 1) + " of " + m.steps.Length + "     Tab: back to the game");
         }
 
         static void Job(VisualElement p, string name, string note, Missions.State s)
@@ -186,7 +237,7 @@ namespace Ghostline
         {
             var p = Page("help-page");
             Ui.Text(p, "h1", "Paused");
-            Ui.Text(p, "note", GameManager.I.Objective + (GameManager.I.clearance > 0 ? ". You have clearance " + GameManager.I.clearance + "." : "."));
+            Ui.Text(p, "note", GameManager.I.Step.name + (GameManager.I.clearance > 0 ? ". You have clearance " + GameManager.I.clearance : "") + ". Difficulty: " + GameManager.I.Difficulty.label + ".");
             HelpRows(p);
             Ui.Slide(p, "Mouse sensitivity", 0.03f, 0.35f, GameInput.Sensitivity, v => GameInput.Sensitivity = v);
             Ui.Slide(p, "Volume", 0, 1, AudioListener.volume, v => AudioListener.volume = v);
@@ -201,7 +252,7 @@ namespace Ghostline
         {
             var p = Page("end-page dead");
             Ui.Text(p, "h1 big", "Signal lost");
-            Ui.Text(p, "pitch", "They found you on floor " + (GameManager.I.floor + 1) + ". You keep the clearance you stole before this floor.");
+            Ui.Text(p, "pitch", "They found you on floor " + (GameManager.I.Level + 1) + ". You keep the clearance you stole before this floor.");
             Ui.Button(p, "Try this floor again", () => GameManager.I.Retry(), true);
             Ui.Button(p, "Title screen", () => GameManager.I.ToTitle());
         }
@@ -218,6 +269,7 @@ namespace Ghostline
             Stat("Cause of death", gm.method);
             Stat("Time inside", Mathf.FloorToInt(gm.missionTime / 60) + ":" + Mathf.FloorToInt(gm.missionTime % 60).ToString("00"));
             Stat("Times seen", gm.timesSeen.ToString());
+            Stat("Difficulty", gm.Difficulty.label);
             var extra = Ui.Box(p, "win-extras");
             foreach (var x in Missions.Optional(gm)) Job(extra, x.name, x.state == Missions.State.Done ? null : x.note, x.state);
             Ui.Button(p, "Play again", () => GameManager.I.ToTitle(), true);

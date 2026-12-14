@@ -6,7 +6,7 @@ namespace Ghostline
     /// Walk up and breach it by hand. Success changes what the building lets the player do.
     public class Terminal : MonoBehaviour, IInteract
     {
-        public enum Effect { Clearance1, Lasers, Clearance2, Interlocks }
+        public enum Effect { Clearance1, Lasers, Clearance2, Interlocks, Booth }
         static readonly List<Terminal> all = new();
 
         public Effect effect;

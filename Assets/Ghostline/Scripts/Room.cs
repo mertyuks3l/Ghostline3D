@@ -10,19 +10,22 @@ namespace Ghostline
         public Light[] lights;
         public Renderer[] lamps;
         public Material lampOff;
+        public bool dim;                 // always dark, like the crowd at a concert
+        public bool openAir;             // no ceiling
 
         float darkUntil;
         Material lampOn;
         bool wasDark;
 
-        public bool Dark => Time.time < darkUntil;
+        public bool Dark => dim || PowerCut;
+        bool PowerCut => Time.time < darkUntil;
 
         public void CutPower(float seconds) => darkUntil = Time.time + seconds;
 
         void Update()
         {
-            if (Dark == wasDark) return;
-            wasDark = Dark;
+            if (PowerCut == wasDark) return;
+            wasDark = PowerCut;
             foreach (var l in lights) if (l) l.enabled = !wasDark;
             foreach (var r in lamps)
             {

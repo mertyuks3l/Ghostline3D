@@ -115,7 +115,7 @@ namespace Ghostline
             if (on != wasOn) { wasOn = on; glitch = 1; if (on) Sfx.Play("visionOn", 0.25f); }
             open = Mathf.MoveTowards(open, on ? 1 : 0, dt * 4.5f);
             glitch = Mathf.MoveTowards(glitch, 0, dt * 2.2f);
-            if (open >= 1 && glitch <= 0 && Random.value < dt * 0.12f) glitch = 0.35f;      // the line is never quite clean
+            if (open >= 1 && glitch <= 0 && Random.value < dt * (0.12f + Wren.I.Trouble * 2.4f)) glitch = 0.35f + Wren.I.Trouble * 0.5f;      // the line is never quite clean
             feed.OnAir(open > 0);
             style.display = open > 0 ? UnityEngine.UIElements.DisplayStyle.Flex : UnityEngine.UIElements.DisplayStyle.None;
             if (open <= 0) return 0;
