@@ -410,6 +410,9 @@ for key, text, size, m_ in (
     ("Panic", "PANIC ROOM", 0.26, "NRed"), ("Immersion", "IMMERSION SUITE", 0.22, "NMagenta"), ("Bar", "BAR", 0.4, "NAmber"), ("Lobby", "MORDANE CORPORATION", 0.55, "NCyan")):
     sign(key, text, size, m_, key != "Mordane")
 
+# -------------------------------------------------------------- Halo Arena
+exec(compile(open(os.path.join(ROOT, "ArtSource", "arena.py"), encoding="utf8").read(), "arena.py", "exec"), globals())
+
 # --------------------------------------------------------------------- export
 # "-- --export Can Platform" writes only those two.
 only = sys.argv[sys.argv.index("--export") + 1:] if "--export" in sys.argv else []

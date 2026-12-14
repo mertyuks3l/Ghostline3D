@@ -49,7 +49,7 @@ namespace Ghostline
             if (deniedT > 0 && (deniedT -= Time.deltaTime) <= 0) GameEvents.RaiseDenied(null);
             if (!gm.Playing) { Target = null; return; }
 
-            if (GameInput.Down(GameInput.Key.Vision)) { Vision = !Vision; Sfx.Play(Vision ? "visionOn" : "visionOff", 0.4f); }
+            if (GameInput.Down(GameInput.Key.Vision)) { Vision = !Vision; Sfx.Play(Vision ? "visionOn" : "visionOff", 0.4f); if (Vision) Wren.Tip("vision_1"); }
             if (Hijack && GameInput.Down(GameInput.Key.Interact)) { ExitCamera(); return; }
 
             if (uploadTarget) RunUpload();
@@ -129,6 +129,7 @@ namespace Ghostline
         {
             Hijack = c;
             Sfx.Play("visionOn", 0.6f);
+            Wren.Tip("camera_1", "camera_2");
         }
 
         public void ExitCamera()

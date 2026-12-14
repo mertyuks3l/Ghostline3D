@@ -19,7 +19,7 @@ namespace Ghostline
         public Kind kind;
         public string displayName;
         public Stop[] route;
-        public Ceo escort;                // bodyguards shadow the CEO instead of walking a route
+        public Target escort;             // bodyguards shadow the target instead of walking a route
         public HumanRig rig;
         public MachineRig machine;
         public VisionCone cone;
@@ -69,7 +69,7 @@ namespace Ghostline
         {
             agent = GetComponent<NavMeshAgent>();
             // a slightly different voice for each guard; the enforcer is far bigger, and androids are all alike
-            voicePitch = Android ? 1 : escort || displayName == "Mordane's enforcer" ? 0.86f : Random.Range(0.93f, 1.05f);
+            voicePitch = Android ? 1 : escort ? 0.86f : Random.Range(0.93f, 1.05f);
             idleT = Random.Range(6f, 25f);
             string Down() => state == State.Disabled ? "Already down" : null;
             switch (kind)
@@ -98,13 +98,18 @@ namespace Ghostline
 
         // ---------------------------------------------------------------- inputs
 
-        /// Make a sound. Walls muffle small noises; loud ones carry.
-        public static void Noise(Vector3 pos, float radius, bool loud)
+        /// Make a sound. Walls muffle small noises; loud ones carry. True if anyone heard it.
+        public static bool Noise(Vector3 pos, float radius, bool loud, string moment = "noise")
         {
             bool heard = false; float sharpest = 0;
-            foreach (var e in Active) { heard |= e.Hear(pos, radius, loud); sharpest = Mathf.Max(sharpest, e.Stats.hearing); }
+            foreach (var e in Active) { heard |= e.Hear(pos, radius, loud, moment); sharpest = Mathf.Max(sharpest, e.Stats.hearing); }
             if (loud) Sounds.Add(new Sound { pos = pos, radius = radius * sharpest, time = Time.time, heard = heard });
-            else if (heard) StepHeardAt = Time.time;
+            else if (heard)
+            {
+                StepHeardAt = Time.time;
+                if (GameManager.I.player.Running) Wren.React("run", 60);
+            }
+            return heard;
         }
 
         /// What the minimap shows: recent loud sounds, and when a footstep was last heard.
@@ -113,7 +118,7 @@ namespace Ghostline
         public static float StepHeardAt = -99;
 
         /// True if this one heard it.
-        public bool Hear(Vector3 pos, float radius, bool loud)
+        public bool Hear(Vector3 pos, float radius, bool loud, string moment = "noise")
         {
             if (state is State.Combat or State.Disabled || !GameManager.I.Live) return false;
             if (Mathf.Abs(pos.y - transform.position.y) > 4) return false;
@@ -123,7 +128,7 @@ namespace Ghostline
             if (d > radius) return false;
             // a walking step makes them curious; running feet make them nearly sure
             suspicion = Mathf.Max(suspicion, loud ? 0.35f : GameManager.I.player.Running ? 0.6f : 0.3f);
-            Investigate(pos, "noise");
+            Investigate(pos, moment);
             return true;
         }
 
@@ -143,6 +148,7 @@ namespace Ghostline
             Fx.Sparks(Anchor, kind == Kind.Guard ? 14 : 30);
             Sfx.At(kind == Kind.Guard ? "stun" : "powerdown", transform.position, 0.8f);
             Bark("hacked", 0, true);
+            if (kind == Kind.Guard) Wren.Tip("stun_1");
         }
 
         void Reroute()
@@ -228,7 +234,7 @@ namespace Ghostline
                 float rate = Mathf.Lerp(0.28f, 2f, near * near) * p.Exposure * Stats.noticeSpeed * Alarm.I.Wary;
                 if (Alarm.I.level != Alarm.Level.Calm) rate *= 1.6f;
                 suspicion += rate * dt;
-                if (state is State.Patrol or State.Rerouted && suspicion > 0.45f) Investigate(p.transform.position, "notice");
+                if (state is State.Patrol or State.Rerouted && suspicion > 0.45f) { Investigate(p.transform.position, "notice"); Wren.Tip("notice_1"); }
                 else if (state == State.Investigate) goal = p.transform.position;
             }
             else if (gm.Live && d < 1.1f && Mathf.Abs(p.transform.position.y - transform.position.y) < 1) suspicion += dt * 1.6f * Mathf.Min(1, p.Exposure * 3);   // bumped into

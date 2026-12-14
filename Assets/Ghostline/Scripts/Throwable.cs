@@ -60,7 +60,7 @@ namespace Ghostline
             if (!thrown) return;                                           // only the first knock draws guards, not every bounce
             thrown = false;
             Fx.Sparks(c.GetContact(0).point, 5);
-            Enemy.Noise(transform.position, noise, true);
+            if (Enemy.Noise(transform.position, noise, true, "can")) Wren.React("throw", 45);
         }
     }
 }

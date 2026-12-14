@@ -77,3 +77,6 @@ __pycache__/
 /VoiceSamples/Voice/
 /VoiceSamples/before/
 /VoiceSamples/Wren.cs
+
+# Raw voice recordings: the game uses the prepared clips in Assets/Ghostline/Resources/Voice
+VoiceSamples/ElevenLabs/

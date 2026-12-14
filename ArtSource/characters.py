@@ -766,3 +766,70 @@ def wren():
         y.seam(H, [(s * 25 - 11, 1.650), (s * 25 + 11, 1.650)], 0.004, "Dark", 0.007)
     return [t, d, o, l, y]
 model("Wren", *wren())
+
+# ------------------------------------------------------------------ the singer
+def mirelle():
+    """Second target. Read from across an arena: long blue hair, a white suit and a lit halo behind her head."""
+    b = 0.88; sk = "SkinPale"
+    h = Node("Hips", (0, 0, 0.94)); HP = hip_prof(0.95)
+    h.loft(HP, "Suitskin").plate(HP, 0, 359, 1.004, 1.030, 0.010, "Chrome", 16, 1).seam(HP, [(-60, 1.017), (60, 1.017)], 0.008, "NMagenta", 0.014)
+    for s in (-1, 1):                                        # cut-away stage skirt: open at the front, long at the back
+        h.plate(HP, *((48, 180) if s > 0 else (180, 312)), 0.860, 1.000, 0.030, "Shell", 7, 2, 0.25)
+        for k, (a, z0) in enumerate(((78, 0.66), (110, 0.58), (142, 0.53), (168, 0.50))):
+            q = HP.pt(s * a, 0.90, 0.030); o = Vector((q.x, q.y, 0)).normalized()
+            blade(h, [HP.pt(s * a, 0.985, 0.026), q + o * 0.010, q + o * 0.045 + Vector((0, 0, (z0 - 0.90) * 0.5)), q + o * 0.075 + Vector((0, 0, z0 - 0.90))], 0.085, "Shell", "NMagenta", 0.010)
+
+    t = Node("Torso", (0, 0, 1.04), "Hips"); T = torso_prof(b, 1.04, 0.82)
+    t.loft(T, "Suitskin")
+    for s in (-1, 1):
+        t.plate(T, *((26, 180) if s > 0 else (180, 334)), 1.215, 1.455, 0.018, "Shell", 9, 4)                                # short white jacket
+        t.seam(T, [(s * 27, 1.220), (s * 30, 1.330), (s * 24, 1.440)], 0.009, "NMagenta", 0.022)
+        t.plate(T, *((20, 60) if s > 0 else (300, 340)), 1.385, 1.455, 0.026, "HairPink", 4, 1)                             # turned-up lapels
+        t.seam(T, [(s * 10, 1.060), (s * 16, 1.150), (s * 12, 1.240)], 0.006, "NCyan", 0.003)
+        X = s * 0.188
+        up = Prof([(1.36, X, 0.004, 0.054, 0.062), (1.42, X - s * 0.010, 0.006, 0.060, 0.068), (1.470, X - s * 0.034, 0.008, 0.040, 0.050)], 2.2, 10)
+        t.loft(up, "Shell")
+        for k in range(3):                                   # shoulders like folded petals
+            t.plate(up, s * 90 - 95, s * 90 + 95, 1.405 - k * 0.026, 1.458 - k * 0.026, 0.016 - k * 0.004, "Chrome" if k == 1 else "Shell", 6, 1, 0, 0.008)
+        t.seam(up, [(s * 90 - 80, 1.432), (s * 90 + 80, 1.432)], 0.005, "NMagenta", 0.022)
+    t.plate(T, 0, 359, 1.205, 1.222, 0.022, "Chrome", 16, 1)
+    spine(t, T, 1.06, 1.19, "Chrome", "NMagenta", 4)
+    neck(t, sk, 0.046)
+    N = Prof([(1.43, 0, 0.020, 0.058, 0.055), (1.48, 0, 0.014, 0.046, 0.048), (1.585, 0, 0.004, 0.044, 0.046)], 2, 10)
+    t.plate(N, 0, 359, 1.490, 1.516, 0.006, "Chrome", 10, 1).seam(N, [(-40, 1.503), (40, 1.503)], 0.006, "NMagenta", 0.010)
+
+    d = Node("Head", (0, 0, 1.51), "Torso"); H = head_prof(0.91, 0.76)
+    d.loft(H, sk); face(d, H, sk, "NCyan", "HairTip", "HairPink")
+    for s in (-1, 1):
+        d.seam(H, [(s * 36, 1.664), (s * 50, 1.678)], 0.007, "NMagenta", 0.005)                                              # lit eyeliner
+        d.seam(H, [(s * 30, 1.640), (s * 40, 1.615), (s * 34, 1.590)], 0.005, "Chrome", 0.004)
+        d.ball((s * 0.079, -0.004, 1.618), 0.008, "NMagenta")
+    d.seam(H, [(0, 1.708), (0, 1.730)], 0.007, "NCyan", 0.004)
+    # hair: a cap, a fringe and long locks to the small of her back
+    d.plate(H, 42, 318, 1.680, 1.791, 0.012, "HairTip", 14, 3).plate(H, 90, 270, 1.560, 1.690, 0.016, "HairTip", 10, 2)
+    d.ball((0, 0.022, 1.772), 0.064, "HairTip", (1, 1.2, 0.55), 2)
+    q = lambda a, z, o: H.pt(a, z, o)
+    for a, z in ((-40, 1.690), (-26, 1.712), (-12, 1.722), (2, 1.722), (16, 1.712), (30, 1.700), (44, 1.684)):
+        blade(d, [Vector((0.004, 0.020, 1.818)), q(a * 1.1, 1.775, 0.016), q(a, 1.745, 0.018), q(a, z, 0.014)], 0.036, "HairTip")
+    for s in (-1, 1):
+        blade(d, [q(s * 50, 1.765, 0.010), q(s * 56, 1.710, 0.020), q(s * 60, 1.640, 0.024), Vector((s * 0.098, -0.052, 1.540)), Vector((s * 0.108, -0.098, 1.420)), Vector((s * 0.098, -0.120, 1.290)), Vector((s * 0.088, -0.112, 1.210))], 0.050, "HairTip", "HairPink", 0.012)
+        for k, (a, x, z0) in enumerate(((84, 0.128, 1.20), (112, 0.112, 1.12), (138, 0.080, 1.07), (164, 0.032, 1.04))):
+            blade(d, [q(s * (a - 14), 1.765, 0.010), q(s * a, 1.700, 0.026), q(s * a, 1.620, 0.030), Vector((s * x, 0.110 + k * 0.006, 1.500)), Vector((s * x * 1.12, 0.160 + k * 0.006, 1.380)), Vector((s * x, 0.175 + k * 0.004, z0 + 0.10)), Vector((s * x * 0.9, 0.165, z0))], 0.072, "HairTip", "HairPink", 0.014)
+    # the halo, held up by two thin arms, and a headset microphone
+    R = 0.165
+    ring = [(R * math.sin(math.tau * i / 16), 0.120, 1.715 + R * math.cos(math.tau * i / 16)) for i in range(17)]
+    d.tube(ring, 0.0065, "NMagenta", 4)
+    for s in (-1, 1):
+        d.tube([(s * 0.050, 0.085, 1.690), (s * 0.090, 0.115, 1.700), (s * R, 0.120, 1.715)], 0.004, "Chrome")
+    d.tube([(0.084, 0.004, 1.636), (0.086, -0.040, 1.604), (0.066, -0.086, 1.580), (0.038, -0.108, 1.572)], 0.0035, "Dark").ball((0.034, -0.112, 1.572), 0.009, "Chrome")
+
+    aL, fL, *_ = chrome_arm(1, "NMagenta", b, 0.84); aR, fR, *_ = chrome_arm(-1, "NCyan", b, 0.84)
+    out = [h, t, d, aL, fL, aR, fR]
+    for s in (1, -1):
+        l, k, TT, S, x = leg_parts(s, "Suitskin", b, 0.92, "Shell")
+        l.plate(TT, 0, 359, 0.500, 0.690, 0.008, "Shell", 10, 3, 0, 0.004).plate(TT, 0, 359, 0.690, 0.703, 0.016, "NMagenta" if s > 0 else "NCyan", 10, 1)      # thigh-high boots
+        k.seam(S, [(s * 90, 0.10), (s * 90, 0.47)], 0.008, "NMagenta" if s > 0 else "NCyan", 0.004)
+        knee(k, x, "Chrome"); boot(k, S, x, "Shell", "Chrome", 0.16, "Chrome")
+        out += [l, k]
+    return out
+model("Mirelle", *mirelle())

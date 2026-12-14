@@ -101,7 +101,7 @@ MonoBehaviour:
   title: Device
   anchor: {fileID: 0}
   kind: 0
-  displayName: Mordane's enforcer
+  displayName: Bodyguard
   route: []
   escort: {fileID: 0}
   rig: {fileID: 6441719343884588231}

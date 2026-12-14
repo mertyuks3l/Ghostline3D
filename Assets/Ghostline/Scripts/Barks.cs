@@ -3,21 +3,24 @@ using UnityEngine;
 
 namespace Ghostline
 {
-    /// Voices for guards, androids and Mordane. Each line comes from where the speaker stands and is muffled by walls,
+    /// Voices for guards, androids and the targets. Each line comes from where the speaker stands and is muffled by walls,
     /// so listening tells the player who is near. Clips live in Resources/Voice; a line without a clip is skipped.
     public class Barks : MonoBehaviour
     {
-        public enum Cast { Guard, Android, Mordane }
+        public enum Cast { Guard, Android, Mordane, Mirelle }
 
         // line numbers for each moment, first and last, matching VoiceSamples/RECORDING_SCRIPT.md
         static readonly Dictionary<string, (int from, int to)> lines = new()
         {
             ["guard idle"] = (1, 4), ["guard notice"] = (5, 8), ["guard noise"] = (9, 10), ["guard sight"] = (11, 14), ["guard chase"] = (15, 17),
             ["guard lost"] = (18, 20), ["guard clear"] = (21, 23), ["guard order"] = (24, 25), ["guard hacked"] = (26, 27), ["guard body"] = (28, 29),
+            ["guard can"] = (36, 37), ["encore_guard idle"] = (30, 32), ["encore_guard noise"] = (33, 33), ["encore_guard body"] = (34, 35),
             ["android idle"] = (1, 1), ["android notice"] = (2, 3), ["android noise"] = (2, 2), ["android sight"] = (4, 4), ["android chase"] = (5, 5),
             ["android lost"] = (6, 6), ["android clear"] = (7, 7), ["android hacked"] = (8, 8),
             ["mordane desk"] = (1, 3), ["mordane monument"] = (4, 5), ["mordane chair"] = (6, 7), ["mordane bar"] = (8, 9), ["mordane seen"] = (10, 11),
             ["mordane panic"] = (12, 14), ["mordane after"] = (15, 16), ["mordane die"] = (17, 19),
+            ["mirelle sing"] = (1, 4), ["mirelle holo"] = (5, 7), ["mirelle suite"] = (8, 10), ["mirelle seen"] = (11, 12),
+            ["mirelle panic"] = (13, 15), ["mirelle after"] = (16, 17), ["mirelle die"] = (18, 20),
         };
 
         class Mouth { public AudioSource src; public AudioLowPassFilter wall; public Transform who; public float height, gain, open = 1; }
@@ -52,18 +55,21 @@ namespace Ghostline
             }
         }
 
+        /// All clips for a moment: the ones everybody shares, and the ones only this mission has.
         static AudioClip[] Find(Cast cast, string moment)
         {
-            string key = cast.ToString().ToLowerInvariant() + " " + moment;
-            if (clips.TryGetValue(key, out var found)) return found;
+            string who = cast.ToString().ToLowerInvariant(), key = who + " " + moment, mine = GameManager.I.Job.voice + key;
+            if (clips.TryGetValue(mine, out var found)) return found;
             var list = new List<AudioClip>();
-            if (lines.TryGetValue(key, out var r))
-                for (int n = r.from; n <= r.to; n++)
-                {
-                    var c = Resources.Load<AudioClip>("Voice/" + cast.ToString().ToLowerInvariant() + "_" + n.ToString("00"));
-                    if (c) list.Add(c);
-                }
-            return clips[key] = list.ToArray();
+            void Add(string k)
+            {
+                if (!lines.TryGetValue(k, out var r)) return;
+                for (int n = r.from; n <= r.to; n++) { var c = Resources.Load<AudioClip>("Voice/" + who + "_" + n.ToString("00")); if (c) list.Add(c); }
+            }
+            if (mine != key) Add(mine);
+            if (list.Count == 0 || moment != "body") Add(key);               // the shared lines about the body name Mordane
+            if (list.Count == 0 && moment == "can") return Find(cast, "noise");
+            return clips[mine] = list.ToArray();
         }
 
         /// Say a line for this moment. False if it stays silent: no clip, out of earshot, or someone said it just now.

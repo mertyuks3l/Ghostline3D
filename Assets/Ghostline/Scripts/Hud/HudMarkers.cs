@@ -66,8 +66,8 @@ namespace Ghostline
             if (goal is Vector3 g)
             {
                 float d = Vector3.Distance(gm.player.transform.position, g);
-                bool him = gm.floor == 2 && !gm.targetDown;        // say who it is, not just how far
-                Mark(g, him ? "goal goal-him" : "goal", (him ? "Mordane  " : "") + Mathf.RoundToInt(d) + "m", Ui.Gold, true);
+                bool them = gm.Step.goal == Mission.Goal.Target;        // say who it is, not just how far
+                Mark(g, them ? "goal goal-him" : "goal", (them ? gm.Job.shortName + "  " : "") + Mathf.RoundToInt(d) + "m", Ui.Gold, true);
             }
             foreach (var h in Hackable.All)
             {

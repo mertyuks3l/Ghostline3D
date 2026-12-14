@@ -11,7 +11,7 @@ namespace Ghostline
         Player player;
         float now;
 
-        public float Max => player.Stats.maxHealth;
+        public float Max => Mathf.Round(player.Stats.maxHealth * GameManager.I.Difficulty.health);
         /// 0..1, whatever the maximum is set to.
         public float Part => Mathf.Clamp01(now / Max);
         public float LastHurt { get; private set; } = -99;

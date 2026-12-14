@@ -15,6 +15,7 @@ namespace Ghostline
         public string[] rows;          // rows[0] is the far (north) row
         public Opening[] openings;
         public Room[] rooms;
+        public Color[] ambient;        // the light that is everywhere: from above, from the sides, from below
 
         public int Width => rows[0].Length;
         public int Depth => rows.Length;

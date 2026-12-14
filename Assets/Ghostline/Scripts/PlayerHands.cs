@@ -52,6 +52,7 @@ namespace Ghostline
             t.PickUp(player.rig.hand);
             player.rig.holding = true;
             GameEvents.RaiseHeld(t.title);
+            Wren.Tip("can_1");
         }
 
         /// Throw so that it lands where the crosshair points.

@@ -3,15 +3,15 @@ using UnityEngine.UIElements;
 
 namespace Ghostline
 {
-    /// Words at the top of the screen: the goal, Mordane's card, the alarm, and short messages that fade.
+    /// Words at the top of the screen: the goal, the target's card, the alarm, and short messages that fade.
     [RequireComponent(typeof(Hud))]
     public class HudStatus : MonoBehaviour
     {
         Hud hud;
         VisualElement goalBox, card, face;
-        Label goal, advice, hint, activity, state, banner, title;
+        Label goal, advice, hint, targetName, activity, state, banner, title;
         float goalT, bannerT, titleT;
-        bool vision, withMordane;
+        bool vision, withTarget;
         int watchers, seconds;
         Alarm.Level level;
 
@@ -22,7 +22,7 @@ namespace Ghostline
             card = Ui.Box(goalBox, "ceo");
             face = Ui.Box(card, "ceo-face");
             var who = Ui.Box(card, "ceo-text");
-            Ui.Text(who, "ceo-name", "Silas Mordane");
+            targetName = Ui.Text(who, "ceo-name");
             activity = Ui.Text(who, "ceo-line");
             goal = Ui.Text(goalBox, "objective-main");
             advice = Ui.Text(goalBox, "objective-opt");
@@ -56,16 +56,18 @@ namespace Ghostline
 
         void OnPhase(GameManager.Phase p) => ShowCard();
 
-        /// Mordane's card is there for as long as he is on this floor and alive.
+        /// The target's card is there for as long as they are on this floor and alive.
         void ShowCard()
         {
             var gm = GameManager.I;
-            bool here = gm.floor == 2 && !gm.targetDown && gm.phase is not (GameManager.Phase.Title or GameManager.Phase.Dead or GameManager.Phase.Won);
-            if (here == withMordane) return;
-            withMordane = here;
+            bool here = gm.TargetHere && gm.phase is not (GameManager.Phase.Title or GameManager.Phase.Dead or GameManager.Phase.Won);
+            if (here == withTarget) return;
+            withTarget = here;
             card.Show(here);
-            activity.text = gm.ceo.Doing;
-            if (here) face.style.backgroundImage = Background.FromRenderTexture(hud.Portrait.Picture);
+            if (!here) return;
+            targetName.text = gm.Job.target;
+            activity.text = gm.Target.Doing;
+            face.style.backgroundImage = Background.FromRenderTexture(hud.Portrait(gm.JobIndex).Picture);
         }
 
         void OnActivity(string doing) => activity.text = doing;

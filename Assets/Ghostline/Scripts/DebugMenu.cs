@@ -69,7 +69,11 @@ namespace Ghostline
             else if (Open && GameInput.Down(GameInput.Key.Pause, true)) Show(false);
             if (!Open) return;
             var gm = GameManager.I;
-            foreach (var b in floorButtons) b.SetEnabled(gm.Playing);
+            for (int i = 0; i < floorButtons.Length; i++)
+            {
+                floorButtons[i].SetEnabled(gm.Playing);
+                floorButtons[i].style.display = i < gm.Job.floors ? DisplayStyle.Flex : DisplayStyle.None;
+            }
             access.SetEnabled(gm.Live); calm.SetEnabled(gm.Live); refill.SetEnabled(gm.Live);
             if (messageT > 0 && (messageT -= Time.unscaledDeltaTime) <= 0) Count();
         }
@@ -101,11 +105,11 @@ namespace Ghostline
 
         void List()
         {
-            var gm = GameManager.I; var p = gm.player; var cam = gm.cam; var hs = HackSystem.I; var al = Alarm.I; var ceo = gm.ceo; var br = GetComponent<BreachPanel>().View; var ps = p.Stats; var rules = al.Rules;
+            var gm = GameManager.I; var p = gm.player; var cam = gm.cam; var hs = HackSystem.I; var al = Alarm.I; var br = GetComponent<BreachPanel>().View; var ps = p.Stats; var rules = al.Rules;
 
             Switch("Player", "Can't be seen", () => p.unseen, v => p.unseen = v);
             Switch("Player", "Takes no damage", () => p.Health.unhurt, v => p.Health.unhurt = v);
-            Num("Player", "Health", 5, 500, 5, () => ps.maxHealth, v => { float part = p.Health.Part; ps.maxHealth = v; p.Health.Now = v * part; });
+            Num("Player", "Health", 5, 500, 5, () => ps.maxHealth, v => { float part = p.Health.Part; ps.maxHealth = v; p.Health.Now = p.Health.Max * part; });
             Num("Player", "Walk speed", 0.5f, 10, 0.1f, () => ps.walkSpeed, v => ps.walkSpeed = v);
             Num("Player", "Run speed", 0.5f, 15, 0.1f, () => ps.sprintSpeed, v => ps.sprintSpeed = v);
             Num("Player", "Crouch speed", 0.5f, 8, 0.1f, () => ps.crouchSpeed, v => ps.crouchSpeed = v);
@@ -165,13 +169,17 @@ namespace Ghostline
             All("Alarm", "Camera: time for one sweep (s)", 2, 30, 0.5f, cams, c => c.period, (c, v) => c.period = v);
             All("Alarm", "Laser damage", 0, 100, 1, Every<LaserGate>(), l => l.damage, (l, v) => l.damage = v);
 
-            Num("Mordane", "Walk speed", 0.1f, 6, 0.05f, () => ceo.walkSpeed, v => ceo.walkSpeed = v);
-            Num("Mordane", "Panic speed", 0.1f, 10, 0.1f, () => ceo.panicSpeed, v => ceo.panicSpeed = v);
-            Num("Mordane", "Time at each stop (x)", 0.1f, 5, 0.1f, () => ceo.stopTime, v => ceo.stopTime = v);
-            Num("Mordane", "Notices you (speed)", 0, 4, 0.05f, () => ceo.noticeSpeed, v => ceo.noticeSpeed = v);
+            All("Target", "Walk speed", 0.1f, 6, 0.05f, gm.targets, x => x.walkSpeed, (x, v) => x.walkSpeed = v);
+            All("Target", "Panic speed", 0.1f, 10, 0.1f, gm.targets, x => x.panicSpeed, (x, v) => x.panicSpeed = v);
+            All("Target", "Time at each stop (x)", 0.1f, 5, 0.1f, gm.targets, x => x.stopTime, (x, v) => x.stopTime = v);
+            All("Target", "Notices you (speed)", 0, 4, 0.05f, gm.targets, x => x.noticeSpeed, (x, v) => x.noticeSpeed = v);
+            var show = Concert.I;
+            Num("Target", "Concert: loud part (s)", 5, 120, 1, () => show.loudTime, v => show.loudTime = v);
+            Num("Target", "Concert: quiet part (s)", 0, 120, 1, () => show.quietTime, v => show.quietTime = v);
+            Num("Target", "Concert: footsteps while loud (x)", 0, 1, 0.05f, () => show.cover, v => show.cover = v);
 
             Num("View", "Game speed", 0.1f, 3, 0.05f, () => gm.speed, v => { gm.speed = v; gm.Sync(); });
-            All("View", "Voices: guards and Mordane (x)", 0, 5, 0.1f, Every<VoiceBoost>(), b => b.loudness, (b, v) => b.loudness = v);
+            All("View", "Voices: guards and targets (x)", 0, 5, 0.1f, Every<VoiceBoost>(), b => b.loudness, (b, v) => b.loudness = v);
             Num("View", "Camera distance", 0.8f, 10, 0.1f, () => cam.distance, v => cam.distance = v);
             Num("View", "Camera to the side", -1.5f, 1.5f, 0.05f, () => cam.shoulder, v => cam.shoulder = v);
             Num("View", "Field of view", 30, 110, 1, () => cam.fov, v => cam.fov = v);
@@ -221,14 +229,15 @@ namespace Ghostline
 
         // --------------------------------------------------------------- shortcuts
 
-        public void GoTo(int floor)
+        /// Counted inside the mission: 0 is its first floor.
+        public void GoTo(int level)
         {
             var gm = GameManager.I;
             if (!gm.Playing) return;
             HackSystem.I.ExitCamera();
-            gm.clearance = Mathf.Max(gm.clearance, floor);      // what the player would have by then
+            gm.clearance = Mathf.Max(gm.clearance, level);      // what the player would have by then
             Show(false);
-            gm.Travel(floor);
+            gm.Travel(gm.Job.firstFloor + level);
         }
 
         public void OpenEverything()

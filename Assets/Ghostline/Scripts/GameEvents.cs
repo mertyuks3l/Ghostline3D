@@ -14,7 +14,7 @@ namespace Ghostline
         public static event Action<string, bool> Message;                  // text, bad news?
         public static event Action<string, string> ObjectiveChanged;       // goal, extra advice or null
         public static event Action<Terminal> TerminalOpened;
-        public static event Action<string> TargetActivity;                 // what Mordane is doing
+        public static event Action<string> TargetActivity;                 // what the target is doing
 
         // the player
         public static event Action<float> HealthChanged;                   // 0..1

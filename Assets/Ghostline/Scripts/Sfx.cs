@@ -124,6 +124,46 @@ namespace Ghostline
             calm = Loop("musicCalm"); tense = Loop("musicTense");
         }
 
+        static AudioClip showLoud, showQuiet;       // kept, so trying a floor again does not make them twice
+
+        /// The show: a pounding song, and the breathing space between two songs. Both 8 bars at the speed of the music above.
+        public static void MakeConcert(out AudioClip loud, out AudioClip quiet)
+        {
+            if (!showLoud) I.Show();
+            loud = showLoud; quiet = showQuiet;
+        }
+
+        void Show()
+        {
+            const float beat = 60f / 96, bars = 8;
+            float len = beat * 4 * bars;
+            float[] root = { 55, 43.65f, 65.41f, 49 };
+            int[] tune = { 12, 12, 15, 19, 17, 15, 12, 10, 12, 12, 15, 22, 19, 17, 15, 19 };
+            float lpBass = 0, lpPad = 0, lpLead = 0, lpQuiet = 0;
+            Make("showLoud", len, t =>
+            {
+                int bar = (int)(t / (beat * 4)), n = (int)(t / (beat / 4)), e = (int)(t / (beat / 2)); float r = root[bar % 4];
+                float s16 = t % (beat / 4), s8 = t % (beat / 2), b = t % beat;
+                float pump = 1 - E(b, 7) * 0.85f;                                             // everything ducks under the kick
+                float kick = Sin(46 + 120 * E(b, 38), b) * E(b, 7);
+                float clap = (int)(t / beat) % 2 == 1 ? N() * E(b, 19) * 0.42f : 0, hat = n % 2 == 0 && n % 4 != 0 ? N() * E(s16, 42) * 0.2f : 0;
+                lpBass += ((Saw(r, t) + Saw(r * 1.005f, t)) * 0.5f - lpBass) * 0.10f;
+                float f = r * 4, pad = (Saw(f, t) + Saw(f * 1.006f, t) + Saw(f * 1.498f, t) + Saw(f * 1.189f, t)) * 0.12f;
+                lpPad += (pad - lpPad) * 0.3f;
+                float lead = Saw(110 * Mathf.Pow(2, tune[e % 16] / 12f) * 2, t) * E(s8, 5) * 0.24f;
+                lpLead += (lead - lpLead) * 0.4f;
+                return kick * 0.85f + clap + hat + (lpBass * 0.6f + lpPad + (bar % 8 >= 2 ? lpLead : 0)) * pump;
+            });
+            Make("showQuiet", len, t =>
+            {
+                int bar = (int)(t / (beat * 4)); float r = root[bar % 4] * 4, bt = t % (beat * 4), b = t % (beat * 2);
+                float pad = (Saw(r, t) + Saw(r * 1.004f, t) + Saw(r * 1.498f, t)) * 0.16f * Mathf.Min(1, bt * 1.5f, (beat * 4 - bt) * 1.5f);
+                lpQuiet += (pad - lpQuiet) * 0.05f;
+                return lpQuiet * 1.6f + Sin(r * 2, t) * E(b, 2.5f) * 0.1f;
+            });
+            showLoud = clips["showLoud"]; showQuiet = clips["showQuiet"];
+        }
+
         AudioSource Loop(string clip)
         {
             var a = gameObject.AddComponent<AudioSource>();
@@ -131,12 +171,15 @@ namespace Ghostline
             return a;
         }
 
+        /// Make room for voices.
+        public static float Duck => Wren.I.Speaking ? 0.45f : Barks.Talking ? 0.55f : 1;
+
         void Update()
         {
             var lv = Alarm.I.level; var ph = GameManager.I.phase;
             bool over = ph is GameManager.Phase.Dead or GameManager.Phase.Won;
-            float dt = Time.unscaledDeltaTime * 0.8f, duck = Wren.I.Speaking ? 0.45f : Barks.Talking ? 0.55f : 1;     // make room for voices
-            calm.volume = Mathf.MoveTowards(calm.volume, (over ? 0.12f : 0.34f) * duck, dt);
+            float dt = Time.unscaledDeltaTime * 0.8f, duck = Duck;
+            calm.volume = Mathf.MoveTowards(calm.volume, (Concert.I.On ? 0 : over ? 0.12f : 0.34f) * duck, dt);
             tense.volume = Mathf.MoveTowards(tense.volume, (over ? 0 : lv == Alarm.Level.Combat ? 0.42f : lv == Alarm.Level.Caution ? 0.12f : 0) * duck, dt);
         }
 

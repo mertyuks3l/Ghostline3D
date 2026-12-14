@@ -16,11 +16,15 @@ namespace Ghostline
         public VisualElement Play { get; private set; }
         public VisualElement Front { get; private set; }
 
-        TargetFeed portrait;
-        /// The live picture of Mordane. Made when somebody first asks for it.
-        public TargetFeed Portrait => portrait ? portrait : portrait = TargetFeed.Make(GameManager.I.ceo);
+        TargetFeed[] portraits;
+        /// The live picture of a mission's target. Made when somebody first asks for it.
+        public TargetFeed Portrait(int mission)
+        {
+            portraits ??= new TargetFeed[Missions.All.Length];
+            return portraits[mission] ? portraits[mission] : portraits[mission] = TargetFeed.Make(GameManager.I.targets[mission], mission);
+        }
 
-        public void StopPortrait() { if (portrait) portrait.Show(TargetFeed.Shot.Off); }
+        public void StopPortrait(int mission) { if (portraits != null && portraits[mission]) portraits[mission].Show(TargetFeed.Shot.Off); }
 
         VisualElement tint, hurt, feed, fade;
         float fadeGoal, tintGoal, hurtT = 99, lowHealth;
@@ -49,6 +53,7 @@ namespace Ghostline
             gameObject.AddComponent<HudMarkers>();
             gameObject.AddComponent<HudStatus>();
             gameObject.AddComponent<HudVitals>();
+            gameObject.AddComponent<HudBeat>();
             gameObject.AddComponent<HudHacking>();
             gameObject.AddComponent<HudCall>();
             gameObject.AddComponent<BreachPanel>();

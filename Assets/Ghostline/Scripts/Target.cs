@@ -4,23 +4,25 @@ using UnityEngine.AI;
 
 namespace Ghostline
 {
-    /// Silas Mordane. Walks a fixed evening loop, which is the player's opening, and runs for his panic room
-    /// as soon as there is an alarm.
+    /// The person the job is about. Walks a fixed loop all night, which is the player's opening, and runs for a
+    /// panic room as soon as there is an alarm.
     [RequireComponent(typeof(NavMeshAgent))]
-    public class Ceo : MonoBehaviour, IInteract
+    public class Target : MonoBehaviour, IInteract
     {
         public enum State { Walking, Busy, Fleeing, Hiding, Dead }
 
         [Serializable]
         public struct Stop
         {
-            public string label;
+            public string label, bark;       // what the HUD says they are doing, and which lines suit it
             public Vector3 pos; public float yaw, time;
+            public float chatter;            // seconds between lines while standing there, 0 = only one on arrival
             public HumanRig.Pose pose;
             public bool seated; public Vector3 seat;
             public Vector3 escort; public float escortYaw;
         }
 
+        public Barks.Cast cast;
         public Stop[] stops;
         public Vector3 panicRoom;
         public HumanRig rig;
@@ -30,6 +32,8 @@ namespace Ghostline
         public State state { get; private set; }
         public bool Dead => state == State.Dead;
         public bool Panicking => state is State.Fleeing or State.Hiding;
+        /// Standing still at a stop: the moment for an accident.
+        public bool Settled => state == State.Busy;
         public bool Seated { get; private set; }
         public string Doing => state switch
         {
@@ -40,7 +44,8 @@ namespace Ghostline
 
         NavMeshAgent agent;
         int i;
-        float t, fear, shoutT;
+        float t, fear, shoutT, talkT, held;
+        bool squeezing;
 
         public Vector3 Point => transform.position;
         public float Range => 1.6f;
@@ -49,7 +54,7 @@ namespace Ghostline
         void Start() { agent.enabled = true; Highlight(); }      // saved switched off, see Enemy.Start
 
         GameObject mark;
-        /// A gold ring at his feet and a light of his own, so nobody has to guess which one he is.
+        /// A gold ring and a light of their own, so nobody has to guess which one it is.
         void Highlight()
         {
             mark = new GameObject("Target mark"); mark.transform.SetParent(transform, false);
@@ -80,7 +85,7 @@ namespace Ghostline
         public string Prompt(out bool ok)
         {
             ok = !Dead && !Alarm.I.Lockdown;
-            return Dead ? null : ok ? "Upload the kill signal" : "His implants are locked down: lose them first";
+            return Dead ? null : ok ? "Upload the kill signal" : "The implants are locked down: lose the guards first";
         }
         public void Interact() { Fx.Sparks(transform.position + Vector3.up * 1.6f, 24); Sfx.At("stun", transform.position, 1); Die(GameManager.Spike); }
 
@@ -90,7 +95,7 @@ namespace Ghostline
             pos = stops[i].escort; yaw = stops[i].escortYaw;
         }
 
-        void Bark(string moment, float cooldown, bool urgent = false) => Barks.Say(transform, Barks.Cast.Mordane, moment, cooldown, urgent, 1, Seated ? 1.2f : 1.7f);
+        void Bark(string moment, float cooldown, bool urgent = false) => Barks.Say(transform, cast, moment, cooldown, urgent, 1, Seated ? 1.2f : 1.7f);
 
         public void Die(string how)
         {
@@ -115,7 +120,7 @@ namespace Ghostline
                     t = stop.time * stopTime;
                     rig.pose = stop.pose;
                     if (stop.seated) SitDown(stop);
-                    Bark(stop.seated ? "chair" : stop.pose == HumanRig.Pose.Type ? "desk" : stop.pose == HumanRig.Pose.Admire ? "monument" : "bar", 8);
+                    Bark(stop.bark, 8); talkT = stop.chatter;
                     break;
                 case State.Fleeing: StandUp(); rig.pose = HumanRig.Pose.Normal; shoutT = 1.5f; break;
                 case State.Dead: rig.pose = HumanRig.Pose.Dead; rig.speed = 0; break;
@@ -146,7 +151,11 @@ namespace Ghostline
         {
             var s = stops[i];
             if (!s.seated) transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, s.yaw, 0), Time.deltaTime * 160);
-            if ((t -= Time.deltaTime) > 0) return;
+            if ((t -= Time.deltaTime) > 0)
+            {
+                if (s.chatter > 0 && (talkT -= Time.deltaTime) <= 0) { talkT = s.chatter; Bark(s.bark, 0); }
+                return;
+            }
             StandUp();
             i = (i + 1) % stops.Length;
             Enter(State.Walking);
@@ -179,17 +188,21 @@ namespace Ghostline
             Vector3 d = p - transform.position; d.y = 0;
             if (d.magnitude < 0.35f) { if (agent.hasPath) agent.ResetPath(); return true; }
             if (!agent.hasPath || (agent.destination - p).sqrMagnitude > 0.4f) agent.SetDestination(p);
+            // Face to face with someone in a doorway neither would ever give way, so after a moment the target squeezes past.
+            held = Mathf.Max(0, held + (agent.velocity.magnitude < 0.2f ? Time.deltaTime : -Time.deltaTime));
+            if (held > 1) squeezing = true; else if (held == 0) squeezing = false;
+            agent.obstacleAvoidanceType = squeezing ? ObstacleAvoidanceType.NoObstacleAvoidance : ObstacleAvoidanceType.HighQualityObstacleAvoidance;
             return false;
         }
 
-        /// He is no fighter, but he will scream if he notices someone.
+        /// No fighter, but quick to scream when someone gets noticed.
         void Watch(GameManager gm)
         {
             if (Seated || Panicking) { fear = 0; return; }     // goggles on
             var p = gm.player;
             Vector3 to = p.Chest - eye.position; to.y = 0;
             bool sees = gm.Live && to.magnitude < (p.InDark ? 4 : 9) && Vector3.Angle(transform.forward, to) < 55 && !Physics.Linecast(eye.position, p.Chest, Layers.Sight);
-            fear = Mathf.Clamp01(fear + Time.deltaTime * (sees ? noticeSpeed * p.Exposure : -0.4f));
+            fear = Mathf.Clamp01(fear + Time.deltaTime * (sees ? noticeSpeed * p.Exposure * gm.Difficulty.notice : -0.4f));
             if (fear < 1) return;
             fear = 0;
             Bark("seen", 8, true);

@@ -23,8 +23,8 @@ namespace Ghostline
         public float Speed { get; private set; }
         /// Fast enough to count as running, whatever the speeds are set to.
         public bool Running => !Crouched && Speed > Mathf.Lerp(Stats.walkSpeed, Mathf.Max(Stats.sprintSpeed, Stats.walkSpeed + 0.5f), 0.3f);
-        /// How far footsteps carry right now, without walls. The minimap draws the same number.
-        public float NoiseRadius => Speed < 0.5f || Crouched || Airborne || Exposure <= 0 ? 0 : Running ? Stats.runNoise : Stats.walkNoise;
+        /// How far footsteps carry right now, without walls. Loud music hides them. The minimap draws the same number.
+        public float NoiseRadius => Speed < 0.5f || Crouched || Airborne || Exposure <= 0 ? 0 : (Running ? Stats.runNoise : Stats.walkNoise) * Concert.Cover;
         public Vector3 Chest => transform.position + Vector3.up * (Crouched ? 0.65f : 1.2f);
         public Vector3 HeadPos => transform.position + Vector3.up * (Crouched ? 0.95f : 1.62f);
         public Room Room { get; private set; }
@@ -144,7 +144,7 @@ namespace Ghostline
         void Land()
         {
             Sfx.Step(0.5f);
-            if (Exposure > 0) Enemy.Noise(transform.position, Stats.landNoise, false);
+            if (Exposure > 0) Enemy.Noise(transform.position, Stats.landNoise * Concert.Cover, false);
         }
 
         /// Walk along the ramp instead of into it or off it, at the same speed as on the flat.
