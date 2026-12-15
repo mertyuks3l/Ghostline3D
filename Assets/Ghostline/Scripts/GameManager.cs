@@ -36,7 +36,7 @@ namespace Ghostline
 
         struct Save { public int floor, clearance, seen, hurt; public float time; }
         static Save save;
-        static bool resume;
+        static bool resume, replay;
 
         // Chosen on the title screen. Static, so trying a floor again keeps them.
         static int job;
@@ -84,6 +84,12 @@ namespace Ghostline
                 Choose(job);
                 SetFloor(save.floor);
                 Begin(false);
+            }
+            else if (replay)                                    // Play again: the same mission and difficulty, from the start
+            {
+                replay = false;
+                Choose(job);
+                Begin(true);
             }
             else
             {
@@ -284,6 +290,7 @@ namespace Ghostline
 
         public void Retry() { resume = true; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
         public void ToTitle() { resume = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
+        public void PlayAgain() { resume = false; replay = true; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
 
         /// A terminal takes over the screen; the world keeps moving.
         public void OpenTerminal(Terminal t) { phase = Phase.Breach; GameEvents.RaiseTerminal(t); }
