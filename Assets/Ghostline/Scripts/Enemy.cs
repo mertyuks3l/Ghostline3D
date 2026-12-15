@@ -139,6 +139,17 @@ namespace Ghostline
             Enter(State.Combat);
         }
 
+        /// He was looking at Ghost when a hack landed. True if he saw it.
+        public bool SawHack()
+        {
+            if (!SeesPlayer || state is State.Disabled or State.Combat) return false;
+            var p = GameManager.I.player.transform.position;
+            float near = 1 - Mathf.Clamp01(Vector3.Distance(p, transform.position) / Stats.viewDistance);
+            suspicion = Mathf.Max(suspicion, Stats.hackBlame * Mathf.Lerp(0.5f, 1, near));
+            Investigate(p, "notice");
+            return true;
+        }
+
         public void Disable(float seconds)
         {
             disabledUntil = Time.time + seconds;

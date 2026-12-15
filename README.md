@@ -34,7 +34,7 @@ Get the Windows or Linux version from the [latest release](https://github.com/me
 | Space | Jump. Landing makes a noise |
 | C | Crouch: quiet, harder to see, fits through vents |
 | Mouse | Look. Centre a device to target it |
-| 1 2 3 | Run a hack on the target. It costs RAM chips, which refill slowly |
+| 1 2 3 | Run a hack on the target. It costs RAM chips, which refill slowly. Walk or stand still while it uploads: running stops it |
 | Q | Network vision: devices and tagged enemies through walls, and your current goal |
 | E | Use terminals and lifts, pick up a can. Leave a hijacked camera |
 | Left click or G | Throw what you are holding at the crosshair. Guards go and look where it lands |
@@ -58,7 +58,7 @@ Press F1 at any time to change the game while you play: 87 values for the player
 - **Difficulty:** Easy, Normal and Hard change your health, how quickly guards notice you and how long they search.
 - **The concert:** in Encore the music is loud, then quiet, over and over. While it is loud nobody hears you run. The crowd, the lights and the screen follow the beat.
 - **Alarms:** on Normal you have 60 health, and you have no weapon. While they hunt you, lifts, terminals, Mordane's implants and the way out are locked, and you don't heal. Each new alarm on a floor makes the search longer and the guards sharper, so sprinting through doesn't work.
-- **Hacking:** loop or hijack cameras, force or jam doors, cut lights, overload devices to make noise, blind guards, fake their radio orders and reboot robots.
+- **Hacking:** loop or hijack cameras, force or jam doors, cut lights, overload devices to make noise, blind guards, fake their radio orders and reboot robots. A hack needs a steady hand: running stops the upload, and a guard who sees you do it knows it was you and comes to look.
 - **Cans:** pick one up and throw it. It flies and bounces with real physics, and the first knock draws guards.
 - **Terminals:** a timing minigame that raises your clearance or switches off lasers and safety interlocks. A failed breach gets traced.
 - **The target:** Mordane keeps a routine between his desk, monument, immersion chair and bar, and runs to his panic room when the alarm sounds. A briefing shows him before each run, and a gold ring marks him in the penthouse. He can die by two staged accidents or up close. Mirelle sings, checks her hologram and rests in her suite, and has two accidents of her own.

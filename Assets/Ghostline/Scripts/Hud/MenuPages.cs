@@ -206,7 +206,7 @@ namespace Ghostline
             { "Space", "Jump. Landing makes a noise" },
             { "C", "Crouch: quiet, harder to see, fits through yellow vents" },
             { "Mouse", "Look. Centre a device to target it" },
-            { "1 2 3", "Run an exploit on the target. It costs the chips shown, and they refill slowly" },
+            { "1 2 3", "Run an exploit on the target. It costs chips, which refill slowly. Running stops the upload, and a guard who sees you knows it was you" },
             { "Q", "Network vision: see devices and tagged enemies through walls, and your current goal" },
             { "E", "Use terminals and lifts, pick up a can. Leave a hijacked camera" },
             { "Click", "Throw what you are holding at the crosshair. Guards go and look where it lands" },
