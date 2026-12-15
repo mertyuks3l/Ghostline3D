@@ -56,7 +56,7 @@ Press F1 at any time to change the game while you play: 87 values for the player
 
 - **Enemies:** guards, walking robots and drones. They patrol, investigate, search and fight, and can be rerouted or disabled. They see with a vision cone and a line-of-sight check, and they hear you.
 - **Difficulty:** Easy, Normal and Hard change your health, how quickly guards notice you and how long they search.
-- **The concert:** in Encore the music is loud, then quiet, over and over. While it is loud nobody hears you run. The crowd, the lights and the screen follow the beat.
+- **The concert:** in Encore the music is loud, then quiet, over and over. While it is loud nobody hears you run. The crowd, the lights and the screen follow the beat. Mirelle sings, the fans cheer, clap and chant her name, and when she dies the music stops and they panic.
 - **Alarms:** on Normal you have 60 health, and you have no weapon. While they hunt you, lifts, terminals, Mordane's implants and the way out are locked, and you don't heal. Each new alarm on a floor makes the search longer and the guards sharper, so sprinting through doesn't work.
 - **Hacking:** loop or hijack cameras, force or jam doors, cut lights, overload devices to make noise, blind guards, fake their radio orders and reboot robots. A hack needs a steady hand: running stops the upload, and a guard who sees you do it knows it was you and comes to look.
 - **Cans:** pick one up and throw it. It flies and bounces with real physics, and the first knock draws guards.
