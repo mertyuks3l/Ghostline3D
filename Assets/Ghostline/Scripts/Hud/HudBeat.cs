@@ -26,7 +26,8 @@ namespace Ghostline
             box.Show(show && show.On);
             if (!show || !show.On) return;
             bool ending = show.Loud && show.Left < Warning;
-            text.text = ending ? "Going quiet" : show.Loud ? "Loud: they can't hear you run" : "Quiet: they hear every step";
+            bool panic = GameManager.I.targetDown;          // the song has stopped, but the screaming hides footsteps just as well
+            text.text = ending ? (panic ? "Calming down" : "Going quiet") : show.Loud ? (panic ? "Panic: they can't hear you run" : "Loud: they can't hear you run") : "Quiet: they hear every step";
             Color c = ending ? Ui.Amber : show.Loud ? Magenta : Grey;
             text.style.color = fill.style.backgroundColor = c;
             fill.style.width = Length.Percent(show.LeftPart * 100);
