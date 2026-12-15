@@ -7,11 +7,12 @@ namespace Ghostline
     public class HackSystem : MonoBehaviour
     {
         public static HackSystem I;
-        public const string NoRam = "Not enough RAM";
+        public const string NoRam = "Not enough RAM", TooFast = "Too fast: walk to upload", Cut = "Upload lost: you ran", SeenHacking = "Seen hacking: they know it was you";
 
         public int maxRam = 10;
         public float ram = 10, regen = 0.65f, range = 26, upload = 0.55f;
         [System.NonSerialized] public bool freeHacks;     // debug menu switch
+        [Tooltip("A hack only uploads while you walk, crouch or stand: running stops it")] public bool walkToHack = true;
 
         public Hackable Target { get; private set; }
         public SecurityCam Hijack { get; private set; }
@@ -73,6 +74,7 @@ namespace Ghostline
         {
             var o = t.options[i];
             string why = o.blocked();
+            if (why == null && Rushing) why = TooFast;
             if (why == null && !CanPay(o)) why = NoRam;
             if (why != null) { Deny(why); return; }
             if (!freeHacks) ram -= o.cost;
@@ -85,12 +87,31 @@ namespace Ghostline
             // Left the floor before it finished: a switched-off enemy can not be hacked.
             if (!uploadTarget.isActiveAndEnabled) { uploadTarget = null; Target = null; UploadIndex = -1; Uploading = 0; return; }
             Target = uploadTarget;
+            if (Rushing)                                                   // ran off before it finished: the chips come back, the time does not
+            {
+                if (!freeHacks) ram = Mathf.Min(maxRam, ram + uploadTarget.options[UploadIndex].cost);
+                uploadTarget = null; UploadIndex = -1; Uploading = 0;
+                Deny(Cut);
+                return;
+            }
             Uploading += Time.deltaTime / upload;
             if (Uploading < 1) return;
             var o = uploadTarget.options[UploadIndex];
             uploadTarget = null; UploadIndex = -1; Uploading = 0;
             Sfx.Play("hackDone", 0.6f);
             o.run();
+            Blame();
+        }
+
+        /// A hack needs a steady hand: none while running. From a hijacked camera Ghost is not moving at all.
+        bool Rushing => walkToHack && !Hijack && GameManager.I.player.Running;
+
+        /// Anyone who watched Ghost do it knows the lights or the door did not fail by themselves.
+        public void Blame()
+        {
+            bool seen = false;
+            foreach (var e in Enemy.Active) seen |= e.SawHack();
+            if (seen) { GameEvents.RaiseDenied(SeenHacking); deniedT = 2.4f; }
         }
 
         void Deny(string why) { GameEvents.RaiseDenied(why); deniedT = 1.6f; Sfx.Play("deny", 0.5f); }

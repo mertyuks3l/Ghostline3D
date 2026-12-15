@@ -126,6 +126,7 @@ namespace Ghostline
             Num("Player", "Healing per second", 0, 100, 1, () => ps.healRate, v => ps.healRate = v);
 
             Switch("Hacking", "Hacks are free", () => hs.freeHacks, v => hs.freeHacks = v);
+            Switch("Hacking", "Running stops a hack", () => hs.walkToHack, v => hs.walkToHack = v);
             Num("Hacking", "RAM chips", 1, 20, 1, () => hs.maxRam, v => { bool full = hs.ram >= hs.maxRam; hs.maxRam = Mathf.RoundToInt(v); hs.ram = full ? hs.maxRam : Mathf.Min(hs.ram, hs.maxRam); });
             Num("Hacking", "RAM per second", 0, 5, 0.05f, () => hs.regen, v => hs.regen = v);
             Num("Hacking", "Hack range (m)", 2, 60, 1, () => hs.range, v => hs.range = v);
@@ -154,6 +155,7 @@ namespace Ghostline
                 All(t, "Shots in a burst", 1, 20, 1, e, x => x.Stats.burst, (x, v) => x.Stats.burst = Mathf.RoundToInt(v));
                 All(t, "Time between bursts (s)", 0, 5, 0.1f, e, x => x.Stats.burstPause, (x, v) => x.Stats.burstPause = v);
                 All(t, "Down after a hack (s)", 1, 60, 1, e, x => x.Stats.downTime, (x, v) => x.Stats.downTime = v);
+                All(t, "Blames you for a hack he sees", 0, 1, 0.05f, e, x => x.Stats.hackBlame, (x, v) => x.Stats.hackBlame = v);
             }
 
             Num("Alarm", "Alarm lasts (s)", 1, 60, 1, () => rules.combatHold, v => rules.combatHold = v);

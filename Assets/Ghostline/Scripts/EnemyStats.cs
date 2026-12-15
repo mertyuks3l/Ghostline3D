@@ -27,5 +27,7 @@ namespace Ghostline
 
         [Header("Hacked")]
         [Tooltip("Seconds out of action")] public float downTime = 10;
+        [Tooltip("How sure he becomes that you are trouble when he sees you hack (0-1). Up close it counts fully, at the edge of his sight half")]
+        public float hackBlame = 0.8f;
     }
 }

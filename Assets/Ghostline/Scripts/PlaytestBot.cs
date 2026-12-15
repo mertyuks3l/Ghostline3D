@@ -148,6 +148,7 @@ namespace Ghostline
         IEnumerator Hack(Hackable h, int option, float wait = 6)
         {
             float t = 0;
+            GameInput.SimSprint = false;                     // running stops an upload, so the bot walks while it hacks
             if (careful) { wait *= 5; if (h is Door) { Vector3 spot = P.transform.position; yield return Quiet(h.transform.position, 7.5f, 70); if (Vector3.Distance(spot, P.transform.position) > 0.8f) yield return Walk(spot, 0.6f); if (failed) yield break; } }
             while (t < wait)
             {
@@ -412,6 +413,113 @@ namespace Ghostline
         }
 
         /// The debug menu through real keyboard events, not through GameInput's simulated keys.
+        /// A held can has to stay in Ghost's hand while walking and running, and fly normally once thrown.
+        IEnumerator HeldCan()
+        {
+            yield return null; StartGame(); yield return new WaitForSeconds(1);
+            void Check(string what, bool ok) { if (!ok) failed = true; Log((ok ? "pass " : "FAIL ") + what); }
+            var can = FindObjectsByType<Throwable>(FindObjectsSortMode.None).OrderBy(x => (x.transform.position - P.transform.position).sqrMagnitude).First();
+            P.Teleport(can.transform.position + Vector3.back * 0.8f, 0); yield return new WaitForSeconds(0.3f);
+            P.Hands.Take(can); Check("can picked up", P.Hands.Held == can);
+            float worst = 0; int frames = 0; Vector3 from = P.transform.position;
+            var grip = P.rig.hand;
+            for (float w = 0; w < 3f; w += Time.deltaTime)
+            {
+                GameInput.SimMove = new Vector2(Mathf.Sin(w * 2) * 0.6f, 1); GameInput.SimSprint = w > 1.5f;
+                yield return new WaitForEndOfFrame();
+                worst = Mathf.Max(worst, Vector3.Distance(can.transform.position, grip.TransformPoint(new Vector3(0, -0.3f, 0.03f)))); frames++;
+                if (frames == 60) { System.IO.Directory.CreateDirectory("Captures"); ScreenCapture.CaptureScreenshot(System.IO.Path.GetFullPath("Captures/heldcan.png")); }
+            }
+            GameInput.SimMove = Vector2.zero; GameInput.SimSprint = false;
+            Log($"walked {Vector3.Distance(from, P.transform.position):F1} m, worst gap between can and hand {worst * 100:F1} cm over {frames} frames");
+            Check("can stays in the hand while walking and running", worst < 0.03f && Vector3.Distance(from, P.transform.position) > 3);
+            yield return new WaitForSeconds(0.3f);
+            GameInput.Press(GameInput.Key.Throw); yield return new WaitForSeconds(0.1f);
+            var body = can.GetComponent<Rigidbody>();
+            Check("thrown can flies with smoothing back on", !P.Hands.Held && body.linearVelocity.magnitude > 3 && body.interpolation == RigidbodyInterpolation.Interpolate && can.transform.parent != P.rig.hand);
+            finished = true; Log(failed ? "RUN FAILED" : "RUN PASSED");
+        }
+
+        /// The two rules that keep hacking a stealth tool: running stops an upload, and a guard who watches you hack blames you.
+        IEnumerator HackRules()
+        {
+            yield return null; StartGame(); yield return new WaitForSeconds(1);
+            GameEvents.HackDenied += why => { if (why != null) Log("hack note: " + why); };
+            void Check(string what, bool ok) { if (!ok) failed = true; Log((ok ? "pass " : "FAIL ") + what); }
+            var hs = HackSystem.I; hs.ram = hs.maxRam;
+            P.unseen = true;                                 // nobody interferes until the last test
+
+            // a spot 7 m from something hackable, with a clear view of it
+            Hackable h = null;
+            foreach (var c in Hackable.All.Where(x => x is not Enemy && x.Targetable && x.options.Count > 0 && x.options[0].blocked() == null && x.options[0].cost <= 3)
+                                          .OrderBy(x => (x.Anchor - P.transform.position).sqrMagnitude))
+            {
+                for (int a = 0; a < 8 && !h; a++)
+                {
+                    Vector3 dir = Quaternion.Euler(0, a * 45, 0) * Vector3.forward, p = c.Anchor + dir * 7;
+                    if (!NavMesh.SamplePosition(p, out var hit, 1.5f, NavMesh.AllAreas) || Mathf.Abs(hit.position.y - P.transform.position.y) > 1.5f) continue;
+                    P.Teleport(hit.position, Quaternion.LookRotation(-dir).eulerAngles.y); yield return new WaitForSeconds(0.3f);
+                    for (int f = 0; f < 10; f++) { G.cam.Aim(c.Anchor); yield return null; }
+                    if (hs.Target == c) h = c;
+                }
+                if (h) break;
+            }
+            Check("found something to hack", h);
+            if (!h) { finished = true; Log("RUN FAILED"); yield break; }
+            Log("target: " + h.title + " / " + h.options[0].label);
+            Vector3 spot = P.transform.position; float yaw = P.transform.eulerAngles.y;
+
+            // 1. pressing a hack key while running does nothing and costs nothing
+            float before = hs.ram;
+            GameInput.SimMove = new Vector2(0, 1); GameInput.SimSprint = true;
+            for (float w = 0; w < 0.7f; w += Time.deltaTime) { G.cam.Aim(h.Anchor); yield return null; }
+            Log($"running={P.Running} speed={P.Speed:0.0}");
+            GameInput.Press(GameInput.Key.Hack1); G.cam.Aim(h.Anchor); yield return null; yield return null;
+            Check("no hack starts while running", hs.Target == h && P.Running && hs.UploadIndex < 0 && Mathf.Abs(hs.ram - before) < 0.5f);
+            Stop();
+
+            // 2. standing still it starts; running off cancels it and gives the chips back
+            P.Teleport(spot, yaw); yield return new WaitForSeconds(0.6f);
+            for (int f = 0; f < 10; f++) { G.cam.Aim(h.Anchor); yield return null; }
+            hs.ram = hs.maxRam; before = hs.ram; float upload = hs.upload; hs.upload = 3;     // slow, so there is time to start running
+            GameInput.Press(GameInput.Key.Hack1); G.cam.Aim(h.Anchor); yield return null; yield return null;
+            Check("a hack starts while standing", hs.UploadIndex >= 0);
+            GameInput.SimMove = new Vector2(0, 1); GameInput.SimSprint = true;
+            for (float w = 0; w < 0.5f && hs.UploadIndex >= 0; w += Time.deltaTime) { G.cam.Aim(h.Anchor); yield return null; }
+            Stop(); hs.upload = upload;
+            Check("running off cancels the upload and refunds it", hs.UploadIndex < 0 && hs.ram > before - 0.5f);
+
+            // 3. walking, it finishes
+            P.Teleport(spot, yaw); yield return new WaitForSeconds(0.6f);
+            for (int f = 0; f < 10; f++) { G.cam.Aim(h.Anchor); yield return null; }
+            GameInput.Press(GameInput.Key.Hack1); G.cam.Aim(h.Anchor); yield return null; yield return null;
+            bool started = hs.UploadIndex >= 0;
+            GameInput.SimMove = new Vector2(0, 0.5f);
+            for (float w = 0; w < 1.5f && hs.UploadIndex >= 0; w += Time.deltaTime) { G.cam.Aim(h.Anchor); yield return null; }
+            Stop();
+            Check("a hack finishes while walking", started && hs.UploadIndex < 0 && !P.Running);
+
+            // 4. a guard who is watching when a hack lands starts towards you
+            P.unseen = false;
+            Enemy watcher = null;
+            foreach (var e in Enemy.Active.Where(x => x.kind == Enemy.Kind.Guard && x.state == Enemy.State.Patrol))
+            {
+                Vector3 p = e.transform.position + e.transform.forward * 4;
+                if (!NavMesh.SamplePosition(p, out var hit, 1, NavMesh.AllAreas) || Physics.Linecast(e.transform.position + Vector3.up * 1.5f, hit.position + Vector3.up * 1.5f, Layers.Sight)) continue;
+                P.Teleport(hit.position, e.transform.eulerAngles.y + 180);
+                for (float w = 0; w < 0.6f && !e.SeesPlayer; w += Time.deltaTime) yield return null;
+                if (e.SeesPlayer) { watcher = e; break; }
+            }
+            Check("found a guard to watch", watcher);
+            if (watcher)
+            {
+                float s = watcher.suspicion; hs.Blame(); yield return null;
+                Log($"suspicion {s:0.00} -> {watcher.suspicion:0.00}, {watcher.state}");
+                Check("a guard who sees the hack blames you", watcher.suspicion >= 0.5f && watcher.state is Enemy.State.Investigate or Enemy.State.Combat);
+            }
+            finished = true; Log(failed ? "RUN FAILED" : "RUN PASSED");
+        }
+
         IEnumerator DebugKeys()
         {
             yield return null; StartGame(); yield return new WaitForSeconds(1);
