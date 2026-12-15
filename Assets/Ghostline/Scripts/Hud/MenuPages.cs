@@ -254,7 +254,7 @@ namespace Ghostline
             Ui.Text(p, "h1 big", "Signal lost");
             Ui.Text(p, "pitch", "They found you on floor " + (GameManager.I.Level + 1) + ". You keep the clearance you stole before this floor.");
             Ui.Button(p, "Try this floor again", () => GameManager.I.Retry(), true);
-            Ui.Button(p, "Title screen", () => GameManager.I.ToTitle());
+            Ui.Button(p, "Return to title", () => GameManager.I.ToTitle());
         }
 
         void ShowWin()
@@ -272,7 +272,8 @@ namespace Ghostline
             Stat("Difficulty", gm.Difficulty.label);
             var extra = Ui.Box(p, "win-extras");
             foreach (var x in Missions.Optional(gm)) Job(extra, x.name, x.state == Missions.State.Done ? null : x.note, x.state);
-            Ui.Button(p, "Play again", () => GameManager.I.ToTitle(), true);
+            Ui.Button(p, "Play again", () => GameManager.I.PlayAgain(), true);
+            Ui.Button(p, "Return to title", () => GameManager.I.ToTitle());
             Ui.Button(p, "Quit", Quit);
         }
 
