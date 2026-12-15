@@ -412,6 +412,33 @@ namespace Ghostline
         }
 
         /// The debug menu through real keyboard events, not through GameInput's simulated keys.
+        /// A held can has to stay in Ghost's hand while walking and running, and fly normally once thrown.
+        IEnumerator HeldCan()
+        {
+            yield return null; StartGame(); yield return new WaitForSeconds(1);
+            void Check(string what, bool ok) { if (!ok) failed = true; Log((ok ? "pass " : "FAIL ") + what); }
+            var can = FindObjectsByType<Throwable>(FindObjectsSortMode.None).OrderBy(x => (x.transform.position - P.transform.position).sqrMagnitude).First();
+            P.Teleport(can.transform.position + Vector3.back * 0.8f, 0); yield return new WaitForSeconds(0.3f);
+            P.Hands.Take(can); Check("can picked up", P.Hands.Held == can);
+            float worst = 0; int frames = 0; Vector3 from = P.transform.position;
+            var grip = P.rig.hand;
+            for (float w = 0; w < 3f; w += Time.deltaTime)
+            {
+                GameInput.SimMove = new Vector2(Mathf.Sin(w * 2) * 0.6f, 1); GameInput.SimSprint = w > 1.5f;
+                yield return new WaitForEndOfFrame();
+                worst = Mathf.Max(worst, Vector3.Distance(can.transform.position, grip.TransformPoint(new Vector3(0, -0.3f, 0.03f)))); frames++;
+                if (frames == 60) { System.IO.Directory.CreateDirectory("Captures"); ScreenCapture.CaptureScreenshot(System.IO.Path.GetFullPath("Captures/heldcan.png")); }
+            }
+            GameInput.SimMove = Vector2.zero; GameInput.SimSprint = false;
+            Log($"walked {Vector3.Distance(from, P.transform.position):F1} m, worst gap between can and hand {worst * 100:F1} cm over {frames} frames");
+            Check("can stays in the hand while walking and running", worst < 0.03f && Vector3.Distance(from, P.transform.position) > 3);
+            yield return new WaitForSeconds(0.3f);
+            GameInput.Press(GameInput.Key.Throw); yield return new WaitForSeconds(0.1f);
+            var body = can.GetComponent<Rigidbody>();
+            Check("thrown can flies with smoothing back on", !P.Hands.Held && body.linearVelocity.magnitude > 3 && body.interpolation == RigidbodyInterpolation.Interpolate && can.transform.parent != P.rig.hand);
+            finished = true; Log(failed ? "RUN FAILED" : "RUN PASSED");
+        }
+
         IEnumerator DebugKeys()
         {
             yield return null; StartGame(); yield return new WaitForSeconds(1);

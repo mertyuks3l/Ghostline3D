@@ -34,6 +34,7 @@ namespace Ghostline
         public void PickUp(Transform hand)
         {
             body.isKinematic = true;                                       // the hand moves it now, not physics
+            body.interpolation = RigidbodyInterpolation.None;              // smoothing would keep putting it back where it was
             shape.enabled = false;
             transform.SetParent(hand, false);
             transform.SetLocalPositionAndRotation(new Vector3(0, -0.3f, 0.03f), Quaternion.identity);
@@ -46,6 +47,7 @@ namespace Ghostline
             transform.position = from;
             shape.enabled = true;
             body.isKinematic = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
             body.linearVelocity = velocity;
             body.angularVelocity = Random.onUnitSphere * 14;
             thrown = true;
