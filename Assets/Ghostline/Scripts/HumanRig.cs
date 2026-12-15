@@ -23,12 +23,14 @@ namespace Ghostline
         const int AimLayer = 1;
 
         Animator animator;
+        int handsLayer;
+        float throwing, hands;                                   // seconds left of a throw; how much the Hands layer counts
 
-        void Awake() => animator = GetComponent<Animator>();
+        void Awake() { animator = GetComponent<Animator>(); handsLayer = animator.GetLayerIndex("Hands"); }
         void OnEnable() => animator.Play("Walk", 0, Random.value);       // so a group never walks in step
 
         public void Recoil() => animator.SetTrigger(FireId);
-        public void Throw() => animator.SetTrigger(ThrowId);
+        public void Throw() { animator.SetTrigger(ThrowId); throwing = 0.45f; }
 
         Stance Now() => pose switch
         {
@@ -43,6 +45,12 @@ namespace Ghostline
             animator.SetInteger(StanceId, (int)Now());
             animator.SetBool(Holding, holding);
             animator.SetLayerWeight(AimLayer, pose == Pose.Normal ? aim : 0);
+
+            // The Hands layer poses the arms over everything else. Its empty state does not reset them, so left on after a throw
+            // it would keep the arms where the throw ended. It only counts while carrying or throwing, then fades out.
+            throwing -= Time.deltaTime;
+            hands = Mathf.MoveTowards(hands, holding || throwing > 0 ? 1 : 0, Time.deltaTime * 5);
+            if (handsLayer >= 0) animator.SetLayerWeight(handsLayer, hands);
         }
     }
 }
