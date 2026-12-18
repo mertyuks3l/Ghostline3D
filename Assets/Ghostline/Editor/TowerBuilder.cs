@@ -52,6 +52,11 @@ namespace Ghostline.EditorTools
         [MenuItem("Ghostline/Build for Windows and Linux")]
         public static void BuildBoth() { BuildLinux(); BuildWindows(); }
 
+        /// Needs Unity's "Android Build Support" module with its OpenJDK and SDK & NDK tools. Played with a keyboard and mouse.
+        /// Signed with Unity's debug key, which is enough to install it by hand.
+        [MenuItem("Ghostline/Build for Android")]
+        public static void BuildAndroid() => BuildTo("Build/Android/Ghostline.apk");
+
         /// The same game plus the playtest bot: Ghostline.exe -ghostlineBot CarefulChair. Not for players.
         public static void BuildBot(string exe, bool profile = false) => BuildTo(exe, profile ? BuildOptions.Development : BuildOptions.None, "GHOSTLINE_BOT");
 
@@ -60,8 +65,8 @@ namespace Ghostline.EditorTools
 
         static void BuildTo(string exe, BuildOptions options = BuildOptions.None, params string[] defines)
         {
-            var target = exe.EndsWith(".x86_64") ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64;
-            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
+            var target = exe.EndsWith(".apk") ? BuildTarget.Android : exe.EndsWith(".x86_64") ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64;
+            if (!BuildPipeline.IsBuildTargetSupported(BuildPipeline.GetBuildTargetGroup(target), target))
             {
                 Debug.LogError($"[BUILD] Unity can not build for {target} yet. In Unity Hub, add its build support module to this editor and restart Unity.");
                 return;
