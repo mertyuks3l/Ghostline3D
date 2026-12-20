@@ -141,7 +141,7 @@ blender -b --factory-startup -P ArtSource/build_models.py -- --export
 ## Credits
 
 - All voices are synthetic. Wren, the guards, Mordane and Mirelle are made with [ElevenLabs](https://elevenlabs.io). The androids use the `am_michael` voice of [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
-- Music and sound effects are generated in code by `Sfx.cs`.
+- Music and sound effects are generated in code by `Sfx.cs` and `ShowSound.cs`, except the crowd cheering and applause in Encore: recordings by storegraphic ("Crowd Cheers") and voicebosch ("Crowd Cheering") from [Pixabay](https://pixabay.com), in `Assets/Ghostline/Resources/Crowd`.
 - Animations are written as keyframes by `AnimationBuilder.cs`. The models are made by the scripts in `ArtSource`.
 - Unity packages: [Cinemachine](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1), Input System, AI Navigation and the Universal Render Pipeline.
 - [MCP for Unity](https://github.com/CoplayDev/unity-mcp) is an editor tool used during development.

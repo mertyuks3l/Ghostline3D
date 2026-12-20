@@ -137,7 +137,7 @@ namespace Ghostline
             var made = new Dictionary<string, float[]>
             {
                 ["song"] = ShowSound.Song(), ["pause"] = ShowSound.Pause(), ["chatter"] = ShowSound.Chatter(), ["roar"] = ShowSound.Roar(),
-                ["cheer"] = ShowSound.Cheer(), ["applause"] = ShowSound.Applause(), ["chant"] = ShowSound.Chant(),
+                ["chant"] = ShowSound.Chant(),
                 ["screams"] = ShowSound.Screams(), ["panic"] = ShowSound.Panic(),
             };
             made["ms"] = new[] { (float)watch.ElapsedMilliseconds };

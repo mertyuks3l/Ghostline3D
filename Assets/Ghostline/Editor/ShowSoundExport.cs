@@ -20,7 +20,7 @@ namespace Ghostline.EditorTools
                 foreach (var x in d) w.Write((short)(Mathf.Clamp(x, -1, 1) * 32767));
             }
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            Save("1_song", ShowSound.Song()); Save("2_pause", ShowSound.Pause()); Save("3_cheer", ShowSound.Cheer()); Save("4_applause", ShowSound.Applause());
+            Save("1_song", ShowSound.Song()); Save("2_pause", ShowSound.Pause());
             Save("5_chant", ShowSound.Chant()); Save("6_chatter", ShowSound.Chatter()); Save("7_roar", ShowSound.Roar()); Save("8_screams", ShowSound.Screams()); Save("9_panic", ShowSound.Panic());
             Debug.Log($"[Ghostline] Concert sound written to {dir} in {watch.ElapsedMilliseconds} ms");
         }

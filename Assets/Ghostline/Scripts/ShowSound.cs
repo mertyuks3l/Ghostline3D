@@ -4,6 +4,7 @@ using UnityEngine;
 namespace Ghostline
 {
     /// The concert, made in code like every other sound in the game: Mirelle's song, the pause between two songs, and the crowd.
+    /// Only the cheer and the applause are recordings (Resources/Crowd, played by Concert).
     /// The music is 96 beats a minute, the same clock as the lamps and the dancing (Concert.Beat), so all of it stays in time.
     /// Each method returns plain samples; Sfx turns them into clips.
     public static class ShowSound
@@ -256,8 +257,6 @@ namespace Ghostline
             }
         }
 
-        static float Edge(float t, float len, float rise, float fall) => Mathf.Min(1, t / rise) * Mathf.Clamp01((len - t) / fall);
-
         /// People talking while they wait. A loop of 8 seconds.
         public static float[] Chatter()
         {
@@ -276,54 +275,6 @@ namespace Ghostline
             Dull(d, 0.45f);
             Normalise(d, 0.8f);
             return Seamless(d, 1);
-        }
-
-        /// The cheer when a song starts or ends: a roar that swells and fades, with two whistles.
-        public static float[] Cheer()
-        {
-            const float len = 4.5f;
-            var d = People(len, 16, 240, 560, 0.5f, 1.6f, 0.05f, 0.4f, new[] { Oo, Oh, Ah, Eh }, 31);
-            Rumble(d, 1.6f, 0.45f, 32);
-            Dull(d, 0.45f);
-            var dice = new Dice(33);
-            for (int w = 0; w < 2; w++)                                     // whistles: a quick slide up, a long slide down
-            {
-                float start = dice.Range(0.3f, 1.2f), top = dice.Range(2400, 3000), ph = 0;
-                for (int i = (int)(start * Rate); i < d.Length; i++)
-                {
-                    float tw = i / (float)Rate - start; if (tw > 1.1f) break;
-                    float f = tw < 0.15f ? top * (0.75f + tw / 0.6f) : top * (1 - (tw - 0.15f) * 0.25f);
-                    ph += f / Rate;
-                    d[i] += Mathf.Sin(ph * Tau) * Edge(tw, 1.1f, 0.03f, 0.3f) * 0.5f;
-                }
-            }
-            for (int i = 0; i < d.Length; i++) { float t = i / (float)Rate; d[i] *= Mathf.Min(1, t / 0.35f) * Mathf.Exp(-Mathf.Max(0, t - 0.8f) * 0.9f) * Mathf.Clamp01((len - t) / 0.4f); }
-            Normalise(d);
-            return d;
-        }
-
-        /// Applause at the end of a song: hundreds of short claps, thick at first, then thinning out. Cheering underneath.
-        public static float[] Applause()
-        {
-            const float len = 5.5f;
-            var d = Cheer();
-            Array.Resize(ref d, (int)(len * Rate));
-            for (int i = 0; i < d.Length; i++) d[i] *= 0.45f;
-            var dice = new Dice(41);
-            for (int c = 0; c < 2600; c++)
-            {
-                float t = dice.Range(0, len) * dice.Range(0.35f, 1);           // more claps early on
-                float bright = dice.Range(0.2f, 0.45f), level = dice.Range(0.3f, 1) * Mathf.Clamp01((len - t) / 2), lo = 0, lo2 = 0;
-                int at = (int)(t * Rate);
-                for (int i = 0; i < 0.03f * Rate && at + i < d.Length; i++)
-                {
-                    float x = dice.Noise(); lo += (x - lo) * bright; lo2 += (lo - lo2) * 0.06f;     // a clap is a band of noise around 1-2 kHz
-                    d[at + i] += (lo - lo2) * Mathf.Exp(-i / (0.006f * Rate)) * level * 0.6f;
-                }
-            }
-            Dull(d, 0.5f);
-            Normalise(d);
-            return d;
         }
 
         /// The crowd chanting her name between songs: "Mi-RELLE!", clap, clap. 4 bars, in time with the music.
