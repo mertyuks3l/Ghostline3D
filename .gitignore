@@ -60,6 +60,8 @@ Desktop.ini
 # Course materials
 # ================
 *.pdf
+# except the project report
+!/docs/*.pdf
 
 # =============
 # This project
