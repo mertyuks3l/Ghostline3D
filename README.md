@@ -145,4 +145,4 @@ blender -b --factory-startup -P ArtSource/build_models.py -- --export
 - Animations are written as keyframes by `AnimationBuilder.cs`. The models are made by the scripts in `ArtSource`.
 - Unity packages: [Cinemachine](https://docs.unity3d.com/Packages/com.unity.cinemachine@3.1), Input System, AI Navigation and the Universal Render Pipeline.
 - [MCP for Unity](https://github.com/CoplayDev/unity-mcp) is an editor tool used during development.
-- `Assets/Settings`, `Assets/Scenes` and `Assets/TutorialInfo` come from Unity's URP template.
+- `Assets/Settings` comes from Unity's URP template.

@@ -82,3 +82,10 @@ __pycache__/
 
 # Raw voice recordings: the game uses the prepared clips in Assets/Ghostline/Resources/Voice
 VoiceSamples/ElevenLabs/
+# Your own test recordings for preview_mine.py
+/VoiceSamples/MyRecordings/
+# Unity 6 temporary folder
+/.utmp/
+# Local secrets, never commit
+.env
+.env.*
