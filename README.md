@@ -23,7 +23,7 @@ There are two missions. You can play either one first, on Easy, Normal or Hard:
 
 ## Download
 
-Get the Windows or Linux version from the [latest release](https://github.com/mertyuks3l/Ghostline3D/releases/latest). Unpack it, then start `Ghostline.exe` on Windows or `Ghostline.x86_64` on Linux.
+Get the Windows, Linux or Android version from the [latest release](https://github.com/mertyuks3l/Ghostline3D/releases/latest). Unpack it, then start `Ghostline.exe` on Windows or `Ghostline.x86_64` on Linux. On Android, install `Ghostline.apk` and play with a keyboard and mouse: there are no touch controls.
 
 ## Controls
 
@@ -79,7 +79,7 @@ Press F1 at any time to change the game while you play: 87 values for the player
 | **Animation and effects** | Everyone has a jointed body and an Animator. Blend trees go from idle to walk to run by real speed, with more for crouching, crawling and jumping. Separate layers handle aiming, firing, carrying and throwing. Sparks, muzzle flashes, camera shake and post-processing |
 | **Audio** | Music that follows the alarm, 3D effects and voices muffled by walls, and a volume setting. `Sfx.cs`, `Barks.cs`, `Wren.cs` |
 | **Code** | Numbers are ScriptableObjects in `Assets/Ghostline/Data`, to tune in the Inspector. Parts talk through events and the `IInteract` interface |
-| **Build** | Windows and Linux builds, with the performance below |
+| **Build** | Windows, Linux and Android builds, with the performance below |
 
 ### Performance
 
@@ -110,6 +110,8 @@ To make a Windows version, choose **Ghostline > Build for Windows**. It goes to 
 To make a Linux version, choose **Ghostline > Build for Linux**. It goes to `Build/Linux`. You can do this from Windows, but first add **Linux Build Support (Mono)** to the editor in Unity Hub and restart Unity.
 
 **Ghostline > Build for Windows and Linux** makes both.
+
+To make an Android version, choose **Ghostline > Build for Android**. It goes to `Build/Android/Ghostline.apk`. First add **Android Build Support**, with **OpenJDK** and **Android SDK & NDK Tools**, to the editor in Unity Hub.
 
 ## Where things are
 
